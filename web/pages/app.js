@@ -7,14 +7,18 @@ import * as cartes from "./cartes.js";
 import * as librairie from "./librairie.js";
 import * as defis from "./defis.js";
 import * as crypte from "./crypte.js";
+import * as jours from "./jours.js";
+import * as testeur from "./testeur.js";
 import * as projets from "./projets.js";
 import * as stats from "./stats.js";
 import * as panneaux from "./panneaux.js";
+import { reglages } from "./reglages.js";
+import { guide, enGuide } from "./guide.js";
 
 const scene = document.getElementById("scene");
 const barre = document.getElementById("barre");
-const VUES = { "": accueil, librairie, ciel, cartes, defis, defi: crypte, projets, projet: projets, stats };
-const ONGLETS = [["", "planete", "Planète"], ["librairie", "livres", "Librairie"], ["ciel", "etoile", "Mon parcours"], ["defis", "serrure", "Le Testeur"], ["stats", "courbe", "Mes stats"]];
+const VUES = { "": accueil, librairie, ciel, cartes, defis: jours, ctf: defis, defi: crypte, testeur, projet: projets, jour: projets, dossier: projets, stats };
+const ONGLETS = [["", "planete", "Planète"], ["librairie", "livres", "Librairie"], ["ciel", "etoile", "Mon parcours"], ["defis", "drapeau", "Défis"], ["testeur", "marteau", "Le Testeur"], ["stats", "courbe", "Mes stats"]];
 let lance = false, courante = null, nomCourant = null, tour = 0, glisse, liens = [];
 
 const lire = () => {
@@ -22,7 +26,8 @@ const lire = () => {
 	return [nom in VUES ? nom : "", args.filter((a) => a !== "")];
 };
 
-const onglet = (nom) => ["defi", "projets", "projet"].includes(nom) ? "defis" : nom === "cartes" ? "ciel" : nom;
+const PARENTS = { defi: "ctf", ctf: "defis", jour: "defis", projet: "testeur", dossier: "testeur", cartes: "ciel" };
+const onglet = (nom) => nom === "defi" ? "defis" : PARENTS[nom] || nom;
 
 function parcoursDirect() {
 	const suite = etat.suite.id && etat.suite.id.split("/")[0];
@@ -40,8 +45,8 @@ function peindreBarre() {
 		h("nav.onglets", { "aria-label": t("Écrans") }, glisse, liens),
 		h(".outils", null,
 			outil("recherche", "loupe", t("Rechercher"), "/", () => panneaux.recherche()),
-			outil("depeches", "cloche", neufs ? t("Dépêches, {0} à lire", neufs) : t("Dépêches"), "N", () => panneaux.depeches(), neufs),
-			outil("reglages", "roue", t("Réglages"), "R", () => panneaux.reglages())));
+			outil("depeches", "cloche", neufs ? t("Notifications, {0} à lire", neufs) : t("Notifications"), "N", () => panneaux.depeches(), neufs),
+			outil("reglages", "roue", t("Réglages"), "R", () => reglages())));
 	placerGlisse();
 }
 
@@ -91,8 +96,8 @@ export async function aller() {
 	document.body.dataset.vue = nom || "accueil";
 	habiller();
 	placerGlisse();
-	courante = VUES[nom].ouvrir(scene, args);
-	panneaux.concentrer(nom === "defi" || nom === "cartes");
+	courante = VUES[nom].ouvrir(scene, args, nom);
+	panneaux.concentrer(["defi", "cartes", "jour"].includes(nom));
 	const titre = scene.querySelector("h1");
 	document.title = titre && nom ? `${titre.getAttribute("aria-label") || titre.textContent} · Atlas des fous` : "Atlas des fous";
 	if (moi > 1) scene.focus({ preventScroll: true });
@@ -103,24 +108,32 @@ addEventListener("hashchange", () => {
 	else if (lance) aller();
 });
 
+const VIM = { h: "ArrowLeft", j: "ArrowDown", k: "ArrowUp", l: "ArrowRight" };
+
 addEventListener("keydown", (e) => {
-	if (e.ctrlKey || e.metaKey || e.altKey) return;
+	if (e.ctrlKey || e.metaKey || e.altKey || enGuide()) return;
 	const ecrit = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+	if (etat.reglages.touches === 1 && !ecrit && VIM[e.key]) {
+		e.preventDefault();
+		e.stopImmediatePropagation();
+		e.target.dispatchEvent(new KeyboardEvent("keydown", { key: VIM[e.key], bubbles: true, cancelable: true }));
+		return;
+	}
 	if (e.key === "Escape") {
 		if (panneaux.fermer()) return;
 		if (ecrit && e.target.type !== "range") e.target.blur();
 		else if (courante && courante.touche && courante.touche(e)) return;
-		else if (nomCourant) location.hash = { defi: "#/defis", projet: "#/projets" }[nomCourant] || "#/";
+		else if (nomCourant) location.hash = "#/" + (PARENTS[nomCourant] || "");
 		return;
 	}
 	if (ecrit || panneaux.ouvert()) return;
 	if (courante && courante.touche && courante.touche(e)) { e.preventDefault(); return; }
-	const rang = "12345".indexOf(e.key);
+	const rang = "123456".indexOf(e.key);
 	if (rang >= 0) location.hash = rang === 2 ? parcoursDirect() : "#/" + ONGLETS[rang][0];
 	else if (e.key === "/") { e.preventDefault(); panneaux.recherche(); }
 	else if (e.key === "?") panneaux.aide();
 	else if (e.key.toLowerCase() === "n") panneaux.depeches();
-	else if (e.key.toLowerCase() === "r") panneaux.reglages();
+	else if (e.key.toLowerCase() === "r") reglages();
 });
 
 let actif = 0, secondes = 0;
@@ -143,8 +156,10 @@ function coupure(raison) {
 
 async function langue() {
 	const l = etat.reglages.langue;
-	if (l === "fr") { poserMots(null); return; }
-	try { poserMots(await (await fetch(`langues/${l}.json`)).json()); } catch { poserMots(null); }
+	if (l === "fr") poserMots(null);
+	else try { poserMots(await (await fetch(`langues/${l}.json`)).json()); } catch { poserMots(null); }
+	document.documentElement.lang = l;
+	document.dispatchEvent(new Event("langue"));
 }
 
 async function demarrer() {
@@ -175,11 +190,13 @@ async function demarrer() {
 	});
 	document.documentElement.classList.add("pret");
 	lance = true;
+	if (/^#?\/?$/.test(location.hash) && etat.reglages.depart) history.replaceState(null, "", etat.reglages.depart === 1 ? "#/librairie" : parcoursDirect());
 	aller();
+	if (!etat.reglages.accueilli) guide(true);
 	sonder(1500);
 	if (systemeCalme() && calme() && !garde.lire("prevenu")) {
 		garde.ecrire("prevenu", "1");
-		panneaux.depeche({ genre: "info", texte: t("Ton ordinateur demande moins de mouvement, alors tout est calme ici. Tu peux quand même tout montrer dans les réglages."), action: [t("Montrer"), () => { garde.ecrire("forcer", "1"); accorderHumeur(); aller(); }] });
+		panneaux.depeche({ genre: "info", texte: t("Ton ordinateur demande moins de mouvement : les animations sont coupées."), action: [t("Montrer"), () => { garde.ecrire("forcer", "1"); accorderHumeur(); aller(); }] });
 	}
 }
 demarrer();

@@ -117,3 +117,9 @@ export const adresseNotion = (n) => {
 };
 export const compte = (n) => accord(n, "{0} notion", "{0} notions");
 export const NIVEAUX = ["", "Facile", "Moyen", "Difficile", "Hardcore"];
+export function ordonner(liens) {
+	const mode = etat.reglages.liens, avant = mode === 3 ? "en" : "fr";
+	if (mode === 1) return liens;
+	const l = mode === 2 ? liens.filter((x) => x.langue === "fr") : [...liens].sort((a, b) => (a.langue !== avant) - (b.langue !== avant));
+	return l.length ? l : liens;
+}

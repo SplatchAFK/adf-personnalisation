@@ -1,7 +1,8 @@
-import { h, t, accord, tirer, doux, icone, vider, garde } from "./outils.js";
+import { h, t, tirer, icone, vider, garde } from "./outils.js";
 import { etat, installes, progres, module, notion, adresseNotion, etoiles, api } from "./donnees.js";
 import { monde } from "./monde.js";
-import { poussiere, scribe, dechiffrer, relief, eclat } from "./effets.js";
+import { dechiffrer, relief, eclat } from "./effets.js";
+import { grandTitre } from "./titre.js";
 
 const reperes = document.getElementById("reperes");
 const toile = document.getElementById("monde");
@@ -79,7 +80,7 @@ function seance(boite, stats) {
 	const taches = [
 		[t("Ouvrir un lien"), n.liens > 0 || n.vues > 0, aSuivre ? adresseNotion(aSuivre) : "#/librairie"],
 		[t("Allumer une étoile"), n.vues > 0, aSuivre ? adresseNotion(aSuivre) : "#/librairie"],
-		reste || n.defis > 0 ? [t("Réparer un bout de la machine"), n.defis > 0, "#/defis"] : [t("Rester dix minutes"), n.minutes >= 10, "#/stats"]
+		reste || n.defis > 0 ? [t("Réparer un bout de la machine"), n.defis > 0, "#/ctf"] : [t("Rester dix minutes"), n.minutes >= 10, "#/stats"]
 	];
 	const faites = taches.filter((x) => x[1]).length, scellee = faites === 3, neuve = scellee && garde.lire("sceau") !== jour();
 	vider(boite,
@@ -90,19 +91,8 @@ function seance(boite, stats) {
 	if (neuve) { garde.ecrire("sceau", jour()); setTimeout(() => eclat(boite.querySelector(".sceau"), "#c9303a", 30), 620); }
 }
 
-function phrase() {
-	const zones = installes(), total = etat.notions.length, faits = etat.notions.filter((n) => n.etat === 2).length;
-	if (!zones.length) return t("Ta planète est encore vierge. Installe un premier module, et une zone s'allume.");
-	if (!faits) return t("Fais tourner la planète, choisis une zone, et plonge dedans.");
-	if (faits === total) return t("Toutes tes étoiles brillent. Il est temps d'ouvrir une nouvelle zone.");
-	const m = module((etat.suite.id || "").split("/")[0]);
-	const reste = m ? progres(m.id).total - progres(m.id).faits : total - faits;
-	return m ? accord(reste, "Te revoilà. Encore {0} étoile à allumer dans ", "Te revoilà. Encore {0} étoiles à allumer dans ") + `« ${m.nom} ».` : accord(total - faits, "Encore {0} étoile à allumer.", "Encore {0} étoiles à allumer.");
-}
-
 export function ouvrir(scene) {
 	const titre = h("canvas.titre", { "aria-hidden": "true" });
-	const mot = h("p.scribe");
 	const suite = h(".suite");
 	const boite = h("section.seance.plaque");
 	brancher();
@@ -113,17 +103,15 @@ export function ouvrir(scene) {
 	else if (etat.suite.id) monde.cadrer(etat.suite.id.split("/")[0]);
 	else monde.poser("accueil");
 	scene.append(h(".accueil", null,
-		h(".accueil-texte", null, h("h1.pour-lecteur", null, "Atlas des fous"), titre, h("span.beta", null, "BÊTA"), mot, suite, boite),
-		h("p.geste", { "aria-hidden": "true" }, doux() ? "" : t("Attrape la planète, lance-la, clique pour plonger"))));
-	const arreter = poussiere(titre, ["lATLAS", "DES FOUS"]);
-	setTimeout(() => scribe(mot, phrase()), 700);
+		h(".accueil-texte", null, h("h1.pour-lecteur", null, "Atlas des fous"), titre, h("span.beta", null, "BÊTA"), suite, boite)));
+	const arreter = grandTitre(titre, [{ texte: "ATLAS" }, { texte: "DES FOUS", part: .62, filets: true }]);
 	const relief_ = relief(suite, 7);
 
 	const peindreSuite = () => {
 		const n = notion(etat.suite.id), m = n && module(n.module);
 		const nom = h("strong", null, n ? n.titre : t("Choisir mon premier module"));
 		vider(relief_,
-			h("p", null, n ? `${m.nom} · ${n.groupe}` : t("Tout commence ici")),
+			h("p", null, n ? `${m.nom} · ${n.groupe}` : t("Aucun module installé")),
 			nom,
 			h("a.touche.or", { href: n ? adresseNotion(n) : "#/librairie" }, n ? (n.etat === 1 ? t("Continuer") : t("Commencer")) : t("Ouvrir la librairie"), icone("droite")));
 		dechiffrer(nom, n ? n.titre : t("Choisir mon premier module"), 420);
@@ -133,12 +121,11 @@ export function ouvrir(scene) {
 	peindreSeance();
 	peindreReperes();
 	const oublier = monde.ecouter(placer);
-	let avant = etat.suite.id, zones = installes().length;
+	let avant = etat.suite.id;
 
 	return {
 		maj() {
 			peindreReperes();
-			if (zones !== installes().length) { zones = installes().length; scribe(mot, phrase()); }
 			if (avant !== etat.suite.id) { avant = etat.suite.id; peindreSuite(); }
 			peindreSeance();
 		},

@@ -1,5 +1,5 @@
 import { h, t, tirer, icone, vider, borne, attendre, calme, accord } from "./outils.js";
-import { module, notionsDe, notion, agir, api } from "./donnees.js";
+import { module, notionsDe, notion, agir, api, ordonner } from "./donnees.js";
 import { monde } from "./monde.js";
 import { rouleaux, filer, eclat } from "./effets.js";
 
@@ -24,7 +24,7 @@ export function ouvrir(scene, [id]) {
 
 	async function dos(carte, n) {
 		const r = await api("notion?id=" + encodeURIComponent(n.id));
-		if (r.bien) vider(carte.querySelector(".dos"), h("p", null, t("Si tu hésites, commence par :")), r.liens.slice(0, 3).map((l) => h("a", { href: l.adresse, target: "_blank", rel: "noopener noreferrer", onpointerdown: (e) => e.stopPropagation(), onclick: () => api("lien", { id: n.id, numero: l.numero }) }, l.titre)));
+		if (r.bien) vider(carte.querySelector(".dos"), h("p", null, t("Si tu hésites, commence par :")), ordonner(r.liens).slice(0, 3).map((l) => h("a", { href: l.adresse, target: "_blank", rel: "noopener noreferrer", onpointerdown: (e) => e.stopPropagation(), onclick: () => api("lien", { id: n.id, numero: l.numero }) }, l.titre)));
 	}
 
 	function peindre() {
@@ -95,7 +95,7 @@ export function ouvrir(scene, [id]) {
 
 	function finir() {
 		const su = passe.filter((x) => x.sens > 0).length;
-		vider(paquet, h(".bilan", null, h("p", null, t("Paquet trié")), h("strong", null, rouleaux(su, { delai: 250 }), h("span", null, " / " + passe.length)), h("p.bilan-suite", null, su === passe.length ? t("Tu connais tout. La zone entière s'allume.") : t("Le reste t'attend dans ton ciel, une étoile à la fois.")), h("a.touche.or", { href: "#/ciel/" + id }, t("Voir mon ciel"), icone("droite"))));
+		vider(paquet, h(".bilan", null, h("p", null, t("Paquet trié")), h("strong", null, rouleaux(su, { delai: 250 }), h("span", null, " / " + passe.length)), h("a.touche.or", { href: "#/ciel/" + id }, t("Voir mon ciel"), icone("droite"))));
 		setTimeout(() => { if (paquet.isConnected) eclat(paquet); }, 1500);
 	}
 

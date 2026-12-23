@@ -1,7 +1,7 @@
 import { h, t, borne, graine, vider, attendre, calme, icone, douceur } from "./outils.js";
-import { etat, module, notion, notionsDe, installes, progres, constellations, etoiles, api, agir } from "./donnees.js";
+import { etat, module, notion, notionsDe, installes, progres, constellations, etoiles, api, agir, ordonner } from "./donnees.js";
 import { monde } from "./monde.js";
-import { dechiffrer, lueurs, relief, filer, eclat, copier, scribe } from "./effets.js";
+import { dechiffrer, lueurs, relief, filer, eclat, copier } from "./effets.js";
 import { depeche } from "./panneaux.js";
 
 const decalage = (k) => k ? { x: Math.cos(k * 2.399) * .1, y: Math.sin(k * 2.399) * .075, loin: 1.27 + (k % 3) * .02 } : { x: 0, y: 0, loin: 1.31 };
@@ -136,7 +136,7 @@ export function ouvrir(scene, depart) {
 		const pos = positions[i] || { x: innerWidth / 2, y: innerHeight / 2 }, r = voute.getBoundingClientRect();
 		if (page) await refermer(true);
 		ouverte = n.id;
-		const titre = h("h2"), corps = h(".page-corps"), conseil = h("p.scribe");
+		const titre = h("h2"), corps = h(".page-corps"), conseil = h("p", null, t("Commence par celui-ci"));
 		const voisins = groupes[g].notions, suivante = voisins[i + 1] || (groupes[g + 1] && groupes[g + 1].notions[0]);
 		const vu = h("button.touche.vu", { type: "button" });
 		const peindreVu = () => { const fait = notion(n.id).etat === 2; vu.classList.toggle("or", !fait); vu.classList.toggle("faite", fait); vider(vu, icone(fait ? "etoile" : "creuse"), fait ? t("Étoile allumée") : t("C'est compris, allumer l'étoile")); vu.setAttribute("aria-pressed", fait); };
@@ -175,9 +175,14 @@ export function ouvrir(scene, depart) {
 		dechiffrer(titre, n.titre, 260);
 		const p = await api("notion?id=" + encodeURIComponent(n.id));
 		if (!p.bien || ouverte !== n.id) return;
-		const parRubrique = new Map();
-		p.liens.forEach((l) => { if (!parRubrique.has(l.rubrique)) parRubrique.set(l.rubrique, []); parRubrique.get(l.rubrique).push(l); });
-		const noter = (l) => () => { api("lien", { id: n.id, numero: l.numero }); };
+		const parRubrique = new Map(), choisis = ordonner(p.liens);
+		choisis.forEach((l) => { if (!parRubrique.has(l.rubrique)) parRubrique.set(l.rubrique, []); parRubrique.get(l.rubrique).push(l); });
+		const noter = (l) => (e) => {
+			api("lien", { id: n.id, numero: l.numero });
+			if (!etat.reglages.ouverture || e.type === "auxclick") return;
+			e.preventDefault();
+			navigator.clipboard?.writeText(l.adresse).then(() => depeche({ genre: "bien", texte: t("Adresse copiée.") }), () => open(l.adresse, "_blank", "noopener"));
+		};
 		const lien = (l, classe, k) => {
 			const coupe = l.titre.indexOf(", "), site = coupe > 0 ? l.titre.slice(0, coupe) : new URL(l.adresse).hostname, quoi = coupe > 0 ? l.titre.slice(coupe + 2) : l.titre;
 			return h("div." + classe, { "--i": k }, h("a", { href: l.adresse, target: "_blank", rel: "noopener noreferrer", onclick: noter(l), onauxclick: noter(l) }, h("small", null, site), h("strong", null, quoi), h("span.detail", null, h("b", { lang: l.langue }, l.langue === "fr" ? "FR" : "EN"), l.licence)),
@@ -185,10 +190,9 @@ export function ouvrir(scene, depart) {
 		};
 		let k = 0;
 		vider(corps,
-			h("section.depart", null, conseil, relief(lien(p.liens[0], "premier", 0), 8)),
+			h("section.depart", null, conseil, relief(lien(choisis[0], "premier", 0), 8)),
 			h(".parchemin", null, h("i.baton", { "aria-hidden": "true" }), h(".feuille", null, [...parRubrique].map(([rubrique, liens]) => h("section", null, h("h3", null, rubrique, h("small", null, liens.length)), h(".liens", null, liens.map((l) => lien(l, "lien.lueur", k++))))))));
 		lueurs(corps);
-		scribe(conseil, t("Un seul lien suffit pour commencer. Celui-ci est fait pour ça. S'il ne te parle pas, prends-en un autre."), { vite: 1.7, fautes: 1 });
 	}
 
 	const revenir = () => { location.hash = `#/ciel/${id}/${g + 1}`; };

@@ -1,0 +1,6 @@
+id: stats-des-fous
+genre: outil
+nom: Stats des fous
+description: Tous les graphes de ta progression : calendrier, courbe, rythme, heures et sites préférés.
+version: 0.1.0
+base: 0.1.0

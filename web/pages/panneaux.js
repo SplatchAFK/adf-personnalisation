@@ -1,6 +1,7 @@
-import { h, t, icone, vider, garde, accorderHumeur, borne, tirer, calme, accord, systemeCalme } from "./outils.js";
-import { etat, agir, api, module, notion, adresseNotion, progres, installes, installe, notionsDe } from "./donnees.js";
-import { envoler, copier, eclat, rouleaux } from "./effets.js";
+import { h, t, icone, vider, garde, borne, tirer, calme } from "./outils.js";
+import { etat, agir, module, notion, adresseNotion, installe, notionsDe } from "./donnees.js";
+import { envoler, eclat } from "./effets.js";
+import { reglages } from "./reglages.js";
 
 const voile = document.getElementById("voile");
 const pile = document.getElementById("depeches");
@@ -23,7 +24,7 @@ export function fermer() {
 	return true;
 }
 
-function ouvrirPanneau(nom, titre, contenu, refaire) {
+export function ouvrirPanneau(nom, titre, contenu, refaire) {
 	if (ici && ici.dataset.nom === nom) { fermer(); return null; }
 	retour = document.activeElement;
 	const p = h("section.panneau", { "data-nom": nom, role: "dialog", "aria-modal": "true", "aria-label": titre }, h("header", null, h("h2", null, titre), h("button.rond", { type: "button", "aria-label": t("Fermer"), "data-touche": "Échap", onclick: fermer }, icone("croix"))), contenu);
@@ -81,9 +82,10 @@ export function concentrer(oui) {
 	if (!oui) attente.splice(0).slice(-3).forEach((d) => depeche(d));
 }
 
-const LIEUX = { librairie: "#/librairie", modules: "#/librairie", parcours: "#/ciel", defis: "#/defis", projets: "#/projets", stats: "#/stats" };
+const LIEUX = { librairie: "#/librairie", modules: "#/librairie", parcours: "#/ciel", defis: "#/ctf", jour: "#/defis", projets: "#/testeur", stats: "#/stats" };
 function destination(a) {
 	if (a.aller === "nouveautes") return () => lettre();
+	if (a.aller === "reglages") return () => { fermer(); reglages("demarrage"); };
 	const m = a.aller.startsWith("module:") ? a.aller.slice(7) : "";
 	const vers = m ? (notionsDe(m).length ? "#/ciel/" + m : "#/librairie/" + m) : LIEUX[a.aller];
 	return vers ? () => { fermer(); location.hash = vers; } : null;
@@ -107,7 +109,7 @@ export function depeches() {
 			return h("li", { "data-cle": a.cle, class: a.genre + (a.lu ? " lu" : "") }, h("i.dessin", null, icone(DESSINS[a.genre])), h("div", null, h("p", null, a.texte), h("small", null, age(a.jours))),
 				va ? h("button.touche.fine", { type: "button", onclick: () => { agir("avis", { cle: a.cle, action: "lu" }); va(); } }, t("Y aller")) : null,
 				h("button.rond", { type: "button", "aria-label": t("Ranger"), onclick: (e) => envoler(e.currentTarget.closest("li"), () => agir("avis", { cle: a.cle, action: "enlever" })) }, icone("croix")));
-		}) : h("li.rien", null, icone("lettre"), h("p", null, t("Aucune dépêche. Tout va bien."))));
+		}) : h("li.rien", null, icone("lettre"), h("p", null, t("Aucune notification."))));
 	};
 	const ranger_tout = () => {
 		const l = [...liste.children];
@@ -115,7 +117,7 @@ export function depeches() {
 		setTimeout(() => agir("avis", { cle: "", action: "enlever" }), calme() ? 0 : Math.min(l.length, 8) * 70 + 80);
 	};
 	peindre();
-	ouvrirPanneau("depeches", t("Dépêches"), [liste, h("footer", null, h("button.touche.fine", { type: "button", onclick: () => lettre() }, icone("lettre"), t("Relire la lettre des nouveautés")), tout)], peindre);
+	ouvrirPanneau("depeches", t("Notifications"), [liste, h("footer", null, h("button.touche.fine", { type: "button", onclick: () => lettre() }, icone("lettre"), t("Relire la lettre des nouveautés")), tout)], peindre);
 }
 
 export function lettre() {
@@ -137,7 +139,7 @@ export function lettre() {
 }
 
 export function aide() {
-	const l = [["1 2 3 4 5", t("changer d'écran")], ["← → ↑ ↓", t("se déplacer dans l'écran")], [t("Entrée"), t("ouvrir, valider")], [t("Échap"), t("revenir en arrière")], ["/", t("rechercher partout")], ["N", t("les dépêches")], ["R", t("les réglages")], ["C", t("garder un module en favori")], ["P", t("passer des modules aux projets")], ["T", t("tester un projet")], ["?", t("cette aide")]];
+	const l = [["1 2 3 4 5 6", t("changer d'écran")], ["← → ↑ ↓", t("se déplacer dans l'écran")], [t("Entrée"), t("ouvrir, valider")], [t("Échap"), t("revenir en arrière")], ["/", t("rechercher partout")], ["N", t("les notifications")], ["R", t("les réglages")], ["C", t("garder un module en favori")], ["P", t("passer des modules aux projets")], ["F", t("filtrer la librairie")], ["T", t("trier la librairie, ou lancer un test")], ["I", t("voir la place utilisée")], ["?", t("cette aide")]];
 	ouvrirPanneau("aide", t("Tout au clavier"), h("dl.raccourcis", null, l.map(([a, b]) => h("div", null, h("dt", null, a.split(" ").map((k) => h("kbd", null, k))), h("dd", null, b)))));
 }
 
@@ -174,88 +176,6 @@ export function recherche() {
 	chercher();
 	ouvrirPanneau("recherche", t("Rechercher"), [h("label.champ-recherche", null, icone("loupe"), champ), liste]);
 	champ.focus();
-}
-
-function cadran() {
-	const nombre = rouleaux(etat.reglages.heures), phrase = h("p"), roue = h(".molette", { tabindex: 0, role: "slider", "aria-label": t("Heures par semaine"), "aria-valuemin": 1, "aria-valuemax": 40 }, h("i.repere-molette"), Array.from({ length: 24 }, (_, i) => h("i.cran", { "--a": i * 15 + "deg" })));
-	let v = etat.reglages.heures, angle = v * 15, attend = 0;
-	const dire = () => {
-		const m = installes()[0] || etat.modules.find((x) => x.etat === "pret" && x.duree);
-		roue.setAttribute("aria-valuenow", v);
-		roue.setAttribute("aria-valuetext", accord(v, "{0} heure par semaine", "{0} heures par semaine"));
-		if (!m || !m.duree) { phrase.textContent = ""; return; }
-		const reste = m.duree * (1 - (progres(m.id).part || 0)), semaines = Math.max(1, Math.ceil(reste / v)), fin = new Date(Date.now() + semaines * 6048e5);
-		phrase.textContent = t("À ce rythme, « {0} » est fini vers le {1}.", m.nom, fin.toLocaleDateString(etat.reglages.langue === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "long" }));
-	};
-	const poser = (n, libre) => {
-		const neuf = borne(Math.round(n), 1, 40);
-		if (!libre) angle = neuf * 15;
-		roue.style.setProperty("--tour", angle + "deg");
-		if (neuf === v) return;
-		v = neuf;
-		nombre.vers(v);
-		dire();
-		clearTimeout(attend);
-		attend = setTimeout(() => agir("reglage", { cle: "heures", valeur: v }), 450);
-	};
-	const angleDe = (e) => { const r = roue.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180 / Math.PI; };
-	let avant = 0;
-	tirer(roue, {
-		debut: (e) => { avant = angleDe(e); roue.classList.add("tenue"); },
-		bouge: (_x, _y, d) => { const a = angleDe(d.ev), pas = ((a - avant + 540) % 360) - 180; avant = a; angle = borne(angle + pas, 15, 600); poser(angle / 15, true); },
-		fin: () => { roue.classList.remove("tenue"); poser(v); }
-	});
-	roue.addEventListener("keydown", (e) => { const s = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 5, PageDown: -5 }[e.key]; if (s) { e.preventDefault(); e.stopPropagation(); poser(v + s); } });
-	roue.addEventListener("wheel", (e) => { e.preventDefault(); poser(v - Math.sign(e.deltaY)); }, { passive: false });
-	roue.style.setProperty("--tour", angle + "deg");
-	dire();
-	return h(".cadran", null, roue, h("div", null, h("strong", null, nombre, h("span", null, t("h par semaine"))), phrase));
-}
-
-export function reglages() {
-	const choix = (titre, cle, valeurs, noms, dessiner) => {
-		const boite = h(".choix", { role: "radiogroup", "aria-label": titre });
-		const peindre = () => vider(boite, valeurs.map((v, i) => h("button", { type: "button", role: "radio", "aria-checked": etat.reglages[cle] === (typeof etat.reglages[cle] === "number" ? i : v), onclick: async (e) => { const rang = [...boite.children].indexOf(e.currentTarget); await agir("reglage", { cle, valeur: v }); boite.children[rang]?.focus(); } }, dessiner ? dessiner(v, i) : null, noms[i])));
-		peindre();
-		peintres.push(peindre);
-		return h(".reglage", null, h("h4", null, titre), boite);
-	};
-	const local = (titre, cle, defaut, valeurs, noms) => {
-		const boite = h(".choix", { role: "radiogroup", "aria-label": titre });
-		const peindre = () => vider(boite, valeurs.map((v, i) => h("button", { type: "button", role: "radio", "aria-checked": garde.lire(cle, defaut) === v, onclick: () => { garde.ecrire(cle, v); accorderHumeur(); peindre(); boite.children[i].focus(); } }, noms[i])));
-		peindre();
-		return h(".reglage", null, h("h4", null, titre), boite);
-	};
-	const peintres = [];
-	const teintes = () => h(".themes", { role: "radiogroup", "aria-label": t("Couleurs") }, etat.themes.map((x) => h("button.theme", { type: "button", role: "radio", "aria-checked": x.id === etat.reglages.couleurs, onclick: () => agir("reglage", { cle: "couleurs", valeur: x.id }) }, h("i.nuancier", { "--f": x.fond, "--p": x.panneau, "--a": x.accent, "--t": x.clair, "--b": x.bien }, h("i"), h("i"), h("i")), x.nom)));
-	const boiteTeintes = h("div", null, teintes());
-	peintres.push(() => { const f = boiteTeintes.contains(document.activeElement); vider(boiteTeintes, teintes()); if (f) boiteTeintes.querySelector('[aria-checked="true"]')?.focus(); });
-	const volet = (nom, resume, contenu, ouvre) => {
-		const v = h("section", { class: "volet" + (ouvre ? " ouvert" : "") });
-		const b = h("button", { type: "button", "aria-expanded": !!ouvre, onclick: () => { const oui = v.classList.toggle("ouvert"); b.setAttribute("aria-expanded", oui); if (oui) v.parentElement.querySelectorAll(".volet.ouvert").forEach((x) => { if (x !== v) { x.classList.remove("ouvert"); x.querySelector("button").setAttribute("aria-expanded", false); } }); } }, h("span", null, nom), h("small", null, resume), icone("droite"));
-		v.append(h("h3", null, b), h(".volet-corps", null, h("div", null, contenu)));
-		return v;
-	};
-	ouvrirPanneau("reglages", t("Réglages"), h(".volets", null,
-		volet(t("Couleurs"), t("le décor entier change"), boiteTeintes, true),
-		volet(t("Planète"), t("sa matière, son sens, son ciel"), [
-			choix(t("Matière"), "planete", ["terre", "ambre", "glace", "braise", "violette"], [t("Terre"), t("Ambre"), t("Glace"), t("Braise"), t("Violette")], (v) => h("i", { class: "bille " + v })),
-			choix(t("Vitesse"), "vitesse", ["normale", "rapide", "arretee", "lente"], [t("Normale"), t("Rapide"), t("Arrêtée"), t("Lente")]),
-			choix(t("Sens"), "sens", ["droite", "gauche"], [t("Vers la droite"), t("Vers la gauche")]),
-			choix(t("Étoiles"), "etoiles", ["normal", "beaucoup", "peu"], [t("Normal"), t("Beaucoup"), t("Peu")]),
-			choix(t("Étoiles filantes"), "filantes", ["oui", "non"], [t("Oui"), t("Non")])]),
-		volet(t("Mouvement"), t("le ressenti de chaque geste"), [
-			choix(t("Animations"), "animations", ["toutes", "douces", "aucune"], [t("Toutes"), t("Douces"), t("Aucune")]),
-			local(t("Ressenti"), "ressenti", "souple", ["sec", "souple", "rebondi"], [t("Sec"), t("Souple"), t("Rebondi")]),
-			systemeCalme() ? local(t("Ton ordinateur demande moins de mouvement"), "forcer", "", ["", "1"], [t("Respecter"), t("Tout montrer quand même")]) : null]),
-		volet(t("Ton rythme"), t("combien d'heures par semaine"), cadran()),
-		volet(t("Langue et messages"), t("ce que l'outil te dit"), [
-			choix(t("Langue"), "langue", ["fr", "en"], ["Français", "English"]),
-			choix(t("Dépêches"), "notifications", ["toutes", "importantes", "aucune"], [t("Toutes"), t("Importantes"), t("Aucune")])]),
-		volet(t("Cette page"), t("où elle vit, comment l'arrêter"), [
-			h("p", null, t("Elle tourne sur ton ordinateur, et personne d'autre ne peut l'ouvrir. Tout est rangé ici :")),
-			copier(h("button.commande", { type: "button", "aria-label": t("Copier le dossier") }, h("code", null, etat.dossier), icone("copier")), etat.dossier),
-			h("button.touche.fine.danger", { type: "button", onclick: () => api("fermer", { oui: 1 }) }, t("Arrêter la version web"))])), () => peintres.forEach((f) => f()));
 }
 
 function peindreCoin() {
