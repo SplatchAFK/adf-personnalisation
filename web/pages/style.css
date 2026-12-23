@@ -119,7 +119,7 @@ kbd { font: 700 .72rem/1 var(--titre); padding: .35em .5em .3em; background: var
 .seance .sceau { position: absolute; right: 16px; bottom: 12px; transform: rotate(-12deg); }
 .sceau.tombe { animation: tamponne .62s .3s cubic-bezier(.5, 0, .8, .4) both; }
 
-.repere { position: absolute; left: 0; top: 0; pointer-events: auto; will-change: transform; transition: opacity .25s; }
+.repere { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: auto; will-change: transform; transition: opacity .25s; }
 .repere .tige { position: absolute; left: -2px; bottom: 8px; width: 4px; height: 44px; background: repeating-linear-gradient(var(--c) 0 4px, transparent 4px 7px); transform-origin: bottom; transition: transform calc(.35s * var(--f)) var(--ressort); }
 .etiquette { position: absolute; left: 0; bottom: 52px; transform: translateX(-50%); display: grid; justify-items: center; padding: .5em .9em .55em; white-space: nowrap; background: var(--plaque); box-shadow: 0 -3px 0 var(--c), 0 3px 0 var(--c), -3px 0 0 var(--c), 3px 0 0 var(--c), 0 9px 0 -2px var(--ombre); transition: transform calc(.35s * var(--f)) var(--ressort), background .2s; }
 .etiquette b { font: 700 .92rem/1.25 var(--titre); }

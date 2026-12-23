@@ -55,7 +55,7 @@ function placer() {
 	const large = innerWidth > 820, bas = large ? innerHeight : innerHeight * .2, poses = [];
 	if (!(tour++ % 30)) bord = large ? Math.max(0, ...[...document.querySelectorAll("#scene .titre, #scene .suite")].map((x) => x.getBoundingClientRect().right)) + 8 : 4;
 	const points = [...reperes.children].map((r) => ({ r, p: monde.projeter(r.dataset.id), devant: 0 })).filter((x) => x.p);
-	points.forEach((x) => { x.devant = x.p.devant + (x.r.dataset.id === vise ? 9 : x.r.style.opacity > .5 ? .15 : 0); });
+	points.forEach((x) => { x.devant = x.p.devant + (x.r.dataset.id === vise ? 9 : x.r.style.opacity > .5 ? .15 : 0) + (x.r.dataset.vu ? .3 : 0); });
 	for (const { r, p } of points.sort((a, b) => b.devant - a.devant)) {
 		if (!tailles.get(r)) tailles.set(r, r.lastChild.offsetWidth / 2 + 6);
 		const demi = tailles.get(r), cache = p.x - demi < bord || p.x + demi > innerWidth || poses.some((q) => Math.abs(q.x - p.x) < q.demi + demi && Math.abs(q.y - p.y) < 62);
@@ -71,7 +71,7 @@ function peindreReperes() {
 	vider(reperes, installes().map((m) => {
 		const p = progres(m.id);
 		return h("a.repere", {
-			href: "#/ciel/" + m.id, "data-id": m.id, "--c": m.couleur || "var(--accent)",
+			href: "#/ciel/" + m.id, "data-id": m.id, "data-vu": p.faits || null, "--c": m.couleur || "var(--accent)",
 			"aria-label": t("Plonger dans {0}, {1}", m.nom, etoiles(p)),
 			onpointerenter: () => viser(m.id), onpointerleave: () => viser(null),
 			onfocus: () => { viser(m.id); monde.montrer(m.id); }, onblur: () => { viser(null); monde.relacher(); }
