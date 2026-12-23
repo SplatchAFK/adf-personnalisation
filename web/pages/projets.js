@@ -1,10 +1,9 @@
 import { h, t, icone, vider, accord, borne } from "./outils.js";
-import { etat, module, notion, adresseNotion, projets, installe, api, relire, sonder } from "./donnees.js";
+import { etat, module, notion, adresseNotion, projets, installe, api, relire, sonder, NIVEAUX } from "./donnees.js";
 import { monde } from "./monde.js";
 import { dechiffrer, eclat, copier, secouer } from "./effets.js";
 import { depeche } from "./panneaux.js";
 
-const NIVEAUX = ["", "Débutant", "Intermédiaire", "Avancé"];
 export const adresseProjet = (m) => `#/projet/${m.court}`;
 export const volets = (ici) => h("nav.sections", { "aria-label": t("Le Testeur des fous") },
 	[["defis", "La machine en panne"], ["projets", "Les projets"]].map(([nom, texte]) => h("a", { href: "#/" + nom, "aria-current": nom === ici ? "page" : null }, t(texte))));
@@ -52,7 +51,7 @@ function galerie(scene) {
 		const l = projets(), rang = (m) => installe(m) ? 0 : m.etat === "pret" ? 1 : 2;
 		vider(compte, h("span", null, l.filter((m) => m.suivi === 2).length), h("span", null, t("sur {0} validés", l.length)));
 		vider(cartes, l.sort((a, b) => rang(a) - rang(b)).map((m, i) => h(m.suivi === 2 ? "a.projet-carte.reussi" : "a.projet-carte", { href: installe(m) ? adresseProjet(m) : "#/librairie/" + m.id, "data-etat": m.etat, "--c": m.couleur || "var(--accent)", "--i": i },
-			h("header", null, h("small", null, m.domaine), h("span.crans", { role: "img", "aria-label": t("Difficulté {0} sur 3", m.niveau) }, [1, 2, 3].map((k) => h("i", { class: k <= m.niveau ? "plein" : null })))),
+			h("header", null, h("small", null, m.domaine), h("span.crans", { role: "img", "aria-label": t("Difficulté {0} sur 4", m.niveau) }, [1, 2, 3, 4].map((k) => h("i", { class: k <= m.niveau ? "plein" : null })))),
 			h("h2", null, m.nom), h("p", null, m.description),
 			h("footer", null, h("span", null, situation(m)), m.suivi === 2 ? h("i.cachet", null, icone("coche")) : m.etat === "bientot" ? null : icone(installe(m) ? "droite" : "plus")))));
 	};
@@ -75,7 +74,7 @@ function etabli(scene, m) {
 
 	function peindreActions() {
 		const j = etat.juge, tourne = suivi && j.id === id && !j.fini;
-		vider(etiquette, situation(module(id) || m), h("small", null, `${t(NIVEAUX[m.niveau] || NIVEAUX[3])} · ${accord(m.semaines, "{0} semaine", "{0} semaines")}`));
+		vider(etiquette, situation(module(id) || m), h("small", null, `${t(NIVEAUX[m.niveau])} · ${accord(m.semaines, "{0} semaine", "{0} semaines")}`));
 		etiquette.classList.toggle("reussi", (module(id) || m).suivi === 2);
 		if (!vu.commence) { vider(actions, h("button.touche.or.grande", { type: "button", onclick: commencer }, t("Commencer"), icone("droite")), h("p", null, t("Je prépare un dossier sur ton ordinateur, avec ton sujet et des exemples."))); return; }
 		const commande = `cd "${vu.dossier}"`;

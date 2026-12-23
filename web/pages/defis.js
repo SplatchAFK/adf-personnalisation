@@ -82,7 +82,7 @@ export function ouvrir(scene) {
 		cartes = liste.map((d, i) => h("article", {
 			role: "option", "aria-label": `${d.titre}, ${d.etat === 2 ? t("réparé") : d.ouvert ? t("ouvert") : t("fermé")}`, class: "defi" + (d.etat === 2 ? " reussi" : d.ouvert ? "" : " clos"), "--c": module(d.module)?.couleur || "var(--accent)",
 			onclick: () => { if (glisse) return; if (i === ici && d.ouvert) location.hash = adresseDefi(d); else viser(i); }
-		}, h("header", null, icone(PIECES[d.piece - 1]), h("small", null, module(d.module)?.nom)), h("h2", null, d.titre), h("footer", null, h("span.crans", { role: "img", "aria-label": t("Difficulté {0} sur 3", d.niveau) }, [1, 2, 3].map((k) => h("i", { class: k <= d.niveau ? "plein" : null }))), d.etat === 2 ? h("i.cachet", null, icone("coche")) : d.ouvert ? null : icone("serrure"))));
+		}, h("header", null, icone(PIECES[d.piece - 1]), h("small", null, module(d.module)?.nom)), h("h2", null, d.titre), h("footer", null, h("span.crans", { role: "img", "aria-label": t("Difficulté {0} sur 4", d.niveau) }, [1, 2, 3, 4].map((k) => h("i", { class: k <= d.niveau ? "plein" : null }))), d.etat === 2 ? h("i.cachet", null, icone("coche")) : d.ouvert ? null : icone("serrure"))));
 		vider(anneau, cartes);
 	}
 

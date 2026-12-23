@@ -1,11 +1,10 @@
 import { h, t, borne, graine, vider, icone, accord, calme } from "./outils.js";
-import { etat, module, progres, etoiles, agir, api, sonder, notionsDe, relire, installe as present } from "./donnees.js";
+import { etat, module, progres, etoiles, agir, api, sonder, notionsDe, relire, installe as present, NIVEAUX } from "./donnees.js";
 import { monde } from "./monde.js";
 import { dechiffrer, maintenir, eclat, filer } from "./effets.js";
 import { depeche } from "./panneaux.js";
 
 const ETAPES = ["Téléchargement", "Vérification", "Rangement"];
-const NIVEAUX = ["", "Débutant", "Intermédiaire", "Avancé"];
 const SECTIONS = [["module", "Modules"], ["projet", "Projets"]];
 let section = "module";
 const derniers = { module: { domaine: 0, id: "" }, projet: { domaine: 0, id: "" } };
@@ -93,7 +92,7 @@ export function ouvrir(scene, [voulu]) {
 		const m = choisi, p = progres(m.id), nom = h("h2", null, m.nom);
 		const coeur = h("button.coeur", { type: "button", "aria-pressed": m.favori, "aria-label": m.favori ? t("Oublier") : t("Garder en favori"), onclick: aimer }, h("i.plein"), icone("coeur"));
 		const infos = [
-			m.niveau ? [t("Niveau"), t(NIVEAUX[m.niveau] || NIVEAUX[3])] : null,
+			m.niveau ? [t("Niveau"), t(NIVEAUX[m.niveau])] : null,
 			m.semaines ? [t("À ton rythme"), accord(m.semaines, "{0} semaine", "{0} semaines")] : null,
 			m.taille ? [t("Taille"), t("{0} Ko", m.taille)] : null,
 			m.version && m.etat !== "bientot" ? [t("Version"), m.version] : null

@@ -116,3 +116,4 @@ export const adresseNotion = (n) => {
 	return `#/ciel/${n.module}/${g + 1}/${n.id.split("/")[1]}`;
 };
 export const compte = (n) => accord(n, "{0} notion", "{0} notions");
+export const NIVEAUX = ["", "Facile", "Moyen", "Difficile", "Hardcore"];
