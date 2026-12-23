@@ -1,0 +1,184 @@
+import { h, t, vider, attendre, accorderHumeur, icone, garde, poserMots, systemeCalme, calme } from "./outils.js";
+import { etat, prendreCle, relire, sonder, ecouter, api, zoneDe, installes, notionsDe, quandPerdu } from "./donnees.js";
+import { monde } from "./monde.js";
+import * as accueil from "./accueil.js";
+import * as ciel from "./ciel.js";
+import * as cartes from "./cartes.js";
+import * as librairie from "./librairie.js";
+import * as defis from "./defis.js";
+import * as crypte from "./crypte.js";
+import * as stats from "./stats.js";
+import * as panneaux from "./panneaux.js";
+
+const scene = document.getElementById("scene");
+const barre = document.getElementById("barre");
+const VUES = { "": accueil, librairie, ciel, cartes, defis, defi: crypte, stats };
+const ONGLETS = [["", "planete", "Planète"], ["librairie", "livres", "Librairie"], ["ciel", "etoile", "Mon parcours"], ["defis", "serrure", "Les défis"], ["stats", "courbe", "Mes stats"]];
+let lance = false, courante = null, nomCourant = null, tour = 0, glisse, liens = [];
+
+const lire = () => {
+	const [nom, ...args] = location.hash.replace(/^#\/?/, "").split("/").map((x) => { try { return decodeURIComponent(x); } catch { return ""; } });
+	return [nom in VUES ? nom : "", args.filter((a) => a !== "")];
+};
+
+const onglet = (nom) => nom === "defi" ? "defis" : nom === "cartes" ? "ciel" : nom;
+
+function parcoursDirect() {
+	const suite = etat.suite.id && etat.suite.id.split("/")[0];
+	const m = suite && notionsDe(suite).length ? suite : installes()[0]?.id;
+	return m ? "#/ciel/" + m : "#/librairie";
+}
+
+function peindreBarre() {
+	const neufs = etat.avis.filter((a) => !a.lu).length;
+	glisse = h("i.glisse", { "aria-hidden": "true" });
+	liens = ONGLETS.map(([nom, dessin, texte], i) => h("a.onglet", { href: nom === "ciel" ? parcoursDirect() : "#/" + nom, "data-nom": nom, "aria-keyshortcuts": i + 1 }, icone(dessin), h("span", null, t(texte))));
+	const outil = (nom, dessin, texte, touche, action, badge) => h("button.rond", { type: "button", "aria-label": texte, "data-bulle": texte, "data-touche": touche, "data-nom": nom, onclick: action }, icone(dessin), badge ? h("b.badge", null, badge > 9 ? "9+" : badge) : null);
+	vider(barre,
+		h("a.marque", { href: "#/", "aria-label": "Atlas des fous" }, h("b", null, "ADF"), h("small", null, "bêta")),
+		h("nav.onglets", { "aria-label": t("Écrans") }, glisse, liens),
+		h(".outils", null,
+			outil("recherche", "loupe", t("Rechercher"), "/", () => panneaux.recherche()),
+			outil("depeches", "cloche", neufs ? t("Dépêches, {0} à lire", neufs) : t("Dépêches"), "N", () => panneaux.depeches(), neufs),
+			outil("reglages", "roue", t("Réglages"), "R", () => panneaux.reglages())));
+	placerGlisse();
+}
+
+function placerGlisse() {
+	const ici = liens.find((l) => l.dataset.nom === onglet(nomCourant));
+	liens.forEach((l) => { l === ici ? l.setAttribute("aria-current", "page") : l.removeAttribute("aria-current"); });
+	if (!ici || !glisse) return;
+	glisse.style.transform = `translateX(${ici.offsetLeft}px)`;
+	glisse.style.width = ici.offsetWidth + "px";
+}
+addEventListener("resize", placerGlisse);
+
+function habiller() {
+	const r = document.documentElement, clarte = (c) => [1, 3, 5].reduce((a, i) => a + parseInt(c.slice(i, i + 2), 16), 0);
+	const choisi = etat.palette[0], cave = nomCourant === "ciel" || nomCourant === "defi";
+	const p = cave && clarte(choisi.fond) > 380 ? [...etat.themes].reverse().find((x) => clarte(x.fond) < 380) || choisi : choisi;
+	["fond", "panneau", "choisi", "bord", "clair", "doux", "accent", "bien", "alerte"].forEach((c) => r.style.setProperty("--" + c, p[c]));
+	const sombre = clarte(p.fond) < 380;
+	r.style.setProperty("--sur", clarte(p.accent) < 330 ? "#fff4e0" : "#1b1106");
+	r.dataset.nuit = sombre ? "oui" : "non";
+	r.lang = etat.reglages.langue;
+	accorderHumeur(etat.reglages.animations);
+	monde.regler(etat.reglages, p);
+	monde.poserZones(installes().map(zoneDe));
+	r.classList.toggle("sans-planete", etat.reglages.decor !== 0);
+	document.dispatchEvent(new Event("teinte"));
+}
+
+export async function aller() {
+	const [nom, args] = lire();
+	if (nom === "ciel" && !args.length) { location.replace(parcoursDirect()); return; }
+	panneaux.fermer();
+	if (courante && nomCourant === nom && courante.args && courante.args(args)) return;
+	const moi = ++tour;
+	const plonge = nomCourant === "" && nom === "ciel";
+	if (courante) {
+		courante.fermer && courante.fermer();
+		scene.classList.add(plonge ? "traverse" : "part");
+		if (plonge && etat.modules.some((m) => m.id === args[0])) monde.plonger(args[0]);
+		await attendre(plonge ? 420 : 170);
+		if (moi !== tour) return;
+	}
+	scene.classList.remove("part", "traverse");
+	vider(scene);
+	scene.scrollTop = 0;
+	nomCourant = nom;
+	document.body.dataset.vue = nom || "accueil";
+	habiller();
+	placerGlisse();
+	courante = VUES[nom].ouvrir(scene, args);
+	panneaux.concentrer(nom === "defi" || nom === "cartes");
+	const titre = scene.querySelector("h1");
+	document.title = titre && nom ? `${titre.getAttribute("aria-label") || titre.textContent} · Atlas des fous` : "Atlas des fous";
+	if (moi > 1) scene.focus({ preventScroll: true });
+}
+
+addEventListener("hashchange", () => {
+	if (location.hash.startsWith("#cle=")) location.reload();
+	else if (lance) aller();
+});
+
+addEventListener("keydown", (e) => {
+	if (e.ctrlKey || e.metaKey || e.altKey) return;
+	const ecrit = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+	if (e.key === "Escape") {
+		if (panneaux.fermer()) return;
+		if (ecrit && e.target.type !== "range") e.target.blur();
+		else if (courante && courante.touche && courante.touche(e)) return;
+		else if (nomCourant) location.hash = nomCourant === "defi" ? "#/defis" : "#/";
+		return;
+	}
+	if (ecrit || panneaux.ouvert()) return;
+	if (courante && courante.touche && courante.touche(e)) { e.preventDefault(); return; }
+	const rang = "12345".indexOf(e.key);
+	if (rang >= 0) location.hash = rang === 2 ? parcoursDirect() : "#/" + ONGLETS[rang][0];
+	else if (e.key === "/") { e.preventDefault(); panneaux.recherche(); }
+	else if (e.key === "?") panneaux.aide();
+	else if (e.key.toLowerCase() === "n") panneaux.depeches();
+	else if (e.key.toLowerCase() === "r") panneaux.reglages();
+});
+
+let actif = 0, secondes = 0;
+["pointermove", "keydown", "wheel", "touchstart"].forEach((n) => addEventListener(n, () => { actif = performance.now(); }, { passive: true }));
+setInterval(() => {
+	if (document.hidden || performance.now() - actif > 90000) return;
+	secondes += 15;
+	if (secondes >= 60) { secondes = 0; api("temps", { secondes: 60 }); }
+}, 15000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) sonder(); });
+
+function coupure(raison) {
+	document.getElementById("coupure")?.remove();
+	if (!raison) return;
+	document.body.append(h(".coupure", { id: "coupure", role: "alert" }, h(".plaque", null,
+		h("h2", null, raison === "cle" ? t("Cette page n'a plus sa clé") : t("L'outil est fermé")),
+		h("p", null, raison === "cle" ? t("L'outil en crée une neuve à chaque lancement. Rouvre la page depuis ton terminal :") : t("Rien n'est perdu, tout est enregistré. Relance-le dans ton terminal :")),
+		h("code", null, "adf web"))));
+}
+
+async function langue() {
+	const l = etat.reglages.langue;
+	if (l === "fr") { poserMots(null); return; }
+	try { poserMots(await (await fetch(`langues/${l}.json`)).json()); } catch { poserMots(null); }
+}
+
+async function demarrer() {
+	accorderHumeur(0);
+	quandPerdu(coupure);
+	document.documentElement.classList.toggle("sans-monde", !monde.demarrer(document.getElementById("monde")));
+	if (!prendreCle()) { coupure("cle"); return; }
+	if (!await relire()) return;
+	let parle = etat.reglages.langue;
+	await langue();
+	habiller();
+	peindreBarre();
+	panneaux.preparer();
+	ecouter(async () => {
+		habiller();
+		if (etat.reglages.langue !== parle) {
+			parle = etat.reglages.langue;
+			await langue();
+			peindreBarre();
+			panneaux.preparer();
+			if (courante) { courante.fermer && courante.fermer(); courante = null; }
+			aller();
+			return;
+		}
+		peindreBarre();
+		panneaux.maj();
+		if (courante && courante.maj) courante.maj();
+	});
+	document.documentElement.classList.add("pret");
+	lance = true;
+	aller();
+	sonder(1500);
+	if (systemeCalme() && calme() && !garde.lire("prevenu")) {
+		garde.ecrire("prevenu", "1");
+		panneaux.depeche({ genre: "info", texte: t("Ton ordinateur demande moins de mouvement, alors tout est calme ici. Tu peux quand même tout montrer dans les réglages."), action: [t("Montrer"), () => { garde.ecrire("forcer", "1"); accorderHumeur(); aller(); }] });
+	}
+}
+demarrer();

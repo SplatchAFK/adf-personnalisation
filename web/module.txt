@@ -1,0 +1,6 @@
+id: web
+genre: interface
+nom: L'interface web
+description: Le même outil dans ton navigateur. Tout reste sur ton ordinateur.
+version: 0.1.0
+base: 0.1.0

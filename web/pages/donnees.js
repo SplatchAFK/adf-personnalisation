@@ -1,0 +1,117 @@
+import { t, accord } from "./outils.js";
+
+export const etat = { modules: [], notions: [], defis: [], avis: [], themes: [], palette: [], pieces: [], conseils: [], reglages: {}, suite: {}, chantier: {} };
+const ecouteurs = new Set();
+let cle = "";
+let perdu = false;
+
+export function prendreCle() {
+	const trouve = /^#cle=([0-9a-f]{32})/.exec(location.hash);
+	try {
+		if (trouve) {
+			sessionStorage.setItem("adf-cle", trouve[1]);
+			history.replaceState(null, "", "/#/");
+		}
+		cle = trouve ? trouve[1] : sessionStorage.getItem("adf-cle") || "";
+	} catch {
+		cle = trouve ? trouve[1] : "";
+	}
+	return cle !== "";
+}
+
+export async function api(chemin, corps) {
+	try {
+		const r = await fetch("/api/" + chemin, {
+			method: corps ? "POST" : "GET",
+			headers: corps ? { "X-Cle": cle, "Content-Type": "application/x-www-form-urlencoded" } : { "X-Cle": cle },
+			body: corps ? new URLSearchParams(corps).toString() : undefined,
+			cache: "no-store"
+		});
+		signaler(r.status === 403 ? "cle" : "");
+		return r.status === 403 ? { bien: false } : await r.json();
+	} catch {
+		signaler("ferme");
+		return { bien: false, coupe: true };
+	}
+}
+
+let surPerte = () => {};
+export const quandPerdu = (f) => { surPerte = f; };
+function signaler(raison) {
+	if (raison === perdu) return;
+	perdu = raison;
+	surPerte(raison);
+}
+
+export async function relire() {
+	const neuf = await api("etat");
+	if (!neuf.bien) return false;
+	Object.assign(etat, neuf);
+	etat.chantier = neuf.chantier;
+	ecouteurs.forEach((f) => f());
+	return true;
+}
+
+export const ecouter = (f) => { ecouteurs.add(f); return () => ecouteurs.delete(f); };
+
+export async function agir(nom, corps = {}) {
+	const r = await api(nom, corps);
+	if (r.bien) await relire();
+	return r;
+}
+
+let sonde = 0;
+export async function sonder(attente) {
+	clearTimeout(sonde);
+	if (!document.hidden) {
+		const r = await api("marque");
+		if (r.bien) {
+			etat.chantier = r.chantier;
+			if (r.marque !== etat.marque) await relire();
+		}
+	}
+	clearTimeout(sonde);
+	sonde = setTimeout(sonder, attente || (etat.chantier.numero && !etat.chantier.fini ? 250 : perdu ? 4000 : 2500));
+}
+
+export const module = (id) => etat.modules.find((m) => m.id === id);
+export const notion = (id) => etat.notions.find((n) => n.id === id);
+export const defi = (id) => etat.defis.find((d) => d.id === id);
+export const notionsDe = (id) => etat.notions.filter((n) => n.module === id);
+export const installes = () => etat.modules.filter((m) => (m.etat === "installe" || m.etat === "maj") && notionsDe(m.id).length);
+
+export function progres(id) {
+	const liste = notionsDe(id), faits = liste.filter((n) => n.etat === 2).length;
+	return { faits, total: liste.length, part: liste.length ? faits / liste.length : 0 };
+}
+
+export function constellations(id) {
+	const groupes = [];
+	for (const n of notionsDe(id)) {
+		const g = groupes.find((x) => x.nom === n.groupe);
+		g ? g.notions.push(n) : groupes.push({ nom: n.groupe, notions: [n] });
+	}
+	const sortie = [];
+	for (const g of groupes) {
+		const d = sortie[sortie.length - 1];
+		if (d && d.notions.length < 4 && d.notions.length + g.notions.length <= 10) {
+			d.noms.push(g.nom);
+			d.notions.push(...g.notions);
+		} else sortie.push({ noms: [g.nom], notions: [...g.notions] });
+	}
+	const fin = sortie[sortie.length - 1], avant = sortie[sortie.length - 2];
+	if (avant && fin.notions.length < 3 && avant.notions.length + fin.notions.length <= 10) {
+		avant.noms.push(...fin.noms);
+		avant.notions.push(...fin.notions);
+		sortie.pop();
+	}
+	return sortie.map((g) => ({ nom: g.noms.length > 1 ? t("{0} et {1}", [g.noms[0], ...g.noms.slice(1, -1).map((n) => n.toLowerCase())].join(", "), g.noms[g.noms.length - 1].toLowerCase()) : g.noms[0], notions: g.notions }));
+}
+
+export const etoiles = (p) => t("{0} sur {1}", p.faits, p.total);
+export const zoneDe = (m) => { const [lon, lat] = m.repere.split(" ").map(Number); return { id: m.id, lon, lat, couleur: m.couleur || etat.palette[0].accent, part: progres(m.id).part }; };
+export const adresseNotion = (n) => {
+	const g = constellations(n.module).findIndex((x) => x.notions.some((y) => y.id === n.id));
+	return `#/ciel/${n.module}/${g + 1}/${n.id.split("/")[1]}`;
+};
+export const compte = (n) => accord(n, "{0} notion", "{0} notions");
