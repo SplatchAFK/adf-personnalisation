@@ -13,10 +13,11 @@ La page s'ouvre toute seule. Tu peux aussi l'ouvrir depuis l'accueil, avec « Ou
 
 | Écran | Ce qu'il fait |
 |---|---|
-| Planète | Attrape-la, lance-la, clique dessus : tu plonges dans le ciel de la zone la plus proche |
+| Planète | Seule dans le vide. Attrape-la, lance-la, clique dessus : tu plonges dans le ciel de la zone la plus proche |
 | Mon parcours | Tes notions en constellations. Une notion comprise allume son étoile |
-| Librairie | Les modules sur une étagère, à installer ou à retirer |
-| Les défis | La machine en panne, et un petit terminal pour les premiers défis |
+| La librairie des fous | Les modules sur des étagères, à installer un par un, par domaine, ou tous d'un coup |
+| Les défis | Les défis du jour, les 12 séries de CTF, et un petit terminal pour commencer |
+| La salle des trophées | Une montagne qui grandit avec ce que tu réussis |
 | Mes stats | Ton année, ton rythme et tes sources |
 
 Tout marche au clavier, touche `?` pour la liste. Les effets se coupent dans les réglages, et la page suit le réglage « moins de mouvement » de ton ordinateur.
