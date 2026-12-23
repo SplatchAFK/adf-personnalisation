@@ -47,12 +47,19 @@ function brancher() {
 	}, { passive: true });
 }
 
+const tailles = new WeakMap();
+let tour = 0, bord = 0;
+
 function placer() {
-	const bas = innerWidth > 820 ? innerHeight : innerHeight * .2;
-	for (const r of reperes.children) {
-		const p = monde.projeter(r.dataset.id);
-		if (!p) continue;
-		const visible = p.y > bas ? 0 : Math.min(1, Math.max(0, p.devant * 5));
+	const large = innerWidth > 820, bas = large ? innerHeight : innerHeight * .2, poses = [];
+	if (!(tour++ % 30)) bord = large ? Math.max(0, ...[...document.querySelectorAll("#scene .titre, #scene .suite")].map((x) => x.getBoundingClientRect().right)) + 8 : 4;
+	const points = [...reperes.children].map((r) => ({ r, p: monde.projeter(r.dataset.id), devant: 0 })).filter((x) => x.p);
+	points.forEach((x) => { x.devant = x.p.devant + (x.r.dataset.id === vise ? 9 : x.r.style.opacity > .5 ? .15 : 0); });
+	for (const { r, p } of points.sort((a, b) => b.devant - a.devant)) {
+		if (!tailles.get(r)) tailles.set(r, r.lastChild.offsetWidth / 2 + 6);
+		const demi = tailles.get(r), cache = p.x - demi < bord || p.x + demi > innerWidth || poses.some((q) => Math.abs(q.x - p.x) < q.demi + demi && Math.abs(q.y - p.y) < 62);
+		const visible = p.y > bas || cache && r.dataset.id !== vise ? 0 : Math.min(1, Math.max(0, p.devant * 5));
+		if (visible > .3) poses.push({ x: p.x, y: p.y, demi });
 		r.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px)`;
 		r.style.opacity = visible;
 		r.style.pointerEvents = visible > .3 ? "auto" : "none";

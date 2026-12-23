@@ -172,7 +172,7 @@ export function grandTitre(toile, lignes, { pas = 2, ornements = true, ecart, vo
 		if (!bouge && !pose) pose = true;
 		return !net;
 	};
-	const relancer = () => { if (arret) arret(); arret = boucle(rendre); };
+	const relancer = () => { if (!vue) return; if (arret) arret(); arret = boucle(rendre); };
 	const oeil = new ResizeObserver(caler);
 	oeil.observe(toile);
 	document.addEventListener("teinte", relancer);

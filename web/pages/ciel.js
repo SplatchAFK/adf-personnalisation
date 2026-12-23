@@ -53,6 +53,9 @@ export function ouvrir(scene, depart) {
 		vider(suite, p.faits === p.total ? t("Ouvrir une nouvelle zone") : t("Étoile suivante"), icone("droite"));
 		reste.hidden = p.faits === p.total;
 		vider(rail, installes().length > 1 ? installes().map((x) => h("a", { href: "#/ciel/" + x.id, "--c": x.couleur || "var(--accent)", "aria-current": x.id === id ? "page" : null }, h("i"), x.nom)) : []);
+		rail.classList.toggle("longue", installes().length > 5);
+		const la = rail.querySelector("[aria-current]");
+		if (la) rail.scrollLeft = la.offsetLeft + la.offsetWidth / 2 - rail.clientWidth / 2;
 		vider(liste, groupes.map((x, k) => {
 			const faits = x.notions.filter((n) => n.etat === 2).length;
 			return h("a", { href: `#/ciel/${id}/${k + 1}`, "aria-current": k === g ? "true" : null, class: faits === x.notions.length ? "pleine" : null },
