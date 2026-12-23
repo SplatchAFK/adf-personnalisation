@@ -82,7 +82,7 @@ export function concentrer(oui) {
 	if (!oui) attente.splice(0).slice(-3).forEach((d) => depeche(d));
 }
 
-const LIEUX = { librairie: "#/librairie", modules: "#/librairie", parcours: "#/ciel", defis: "#/ctf", jour: "#/defis", projets: "#/testeur", stats: "#/stats" };
+const LIEUX = { librairie: "#/librairie", modules: "#/librairie", parcours: "#/parcours", defis: "#/ctf", jour: "#/defis", projets: "#/testeur", stats: "#/stats" };
 function destination(a) {
 	if (a.aller === "nouveautes") return () => lettre();
 	if (a.aller === "reglages") return () => { fermer(); reglages("demarrage"); };
@@ -139,7 +139,7 @@ export function lettre() {
 }
 
 export function aide() {
-	const l = [["1 2 3 4 5 6", t("changer d'écran")], ["← → ↑ ↓", t("se déplacer dans l'écran")], [t("Entrée"), t("ouvrir, valider")], [t("Échap"), t("revenir en arrière")], ["/", t("rechercher partout")], ["N", t("les notifications")], ["R", t("les réglages")], ["C", t("garder un module en favori")], ["P", t("passer des modules aux projets")], ["F", t("filtrer la librairie")], ["T", t("trier la librairie, ou lancer un test")], ["I", t("voir la place utilisée")], ["?", t("cette aide")]];
+	const l = [["1 2 3 4 5 6 7 8", t("changer d'écran")], ["← → ↑ ↓", t("se déplacer dans l'écran")], [t("Entrée"), t("ouvrir, valider")], [t("Échap"), t("revenir en arrière")], ["/", t("rechercher partout")], ["N", t("les notifications")], ["R", t("les réglages")], ["C", t("garder un module en favori")], ["P", t("passer des modules aux projets")], ["F", t("filtrer la librairie")], ["T", t("trier la librairie, ou lancer un test")], ["I", t("voir la place utilisée")], ["?", t("cette aide")]];
 	ouvrirPanneau("aide", t("Tout au clavier"), h("dl.raccourcis", null, l.map(([a, b]) => h("div", null, h("dt", null, a.split(" ").map((k) => h("kbd", null, k))), h("dd", null, b)))));
 }
 
@@ -158,7 +158,7 @@ export function recherche() {
 		const tout = [
 			...etat.notions.map((n) => ({ dessin: n.etat === 2 ? "etoile" : "creuse", titre: n.titre, sous: `${module(n.module)?.nom} · ${n.groupe}`, vers: () => adresseNotion(n), rang: 1 })),
 			...etat.modules.filter((m) => m.genre !== "interface").map((m) => ({ dessin: m.genre === "projet" ? "serrure" : "livres", titre: m.nom, sous: `${m.genre === "projet" ? t("Projet") + " · " : ""}${m.domaine} · ${m.etat === "bientot" ? t("en préparation") : m.etat === "pret" ? t("prêt à installer") : t("installé")}`, vers: () => m.genre === "projet" && installe(m) ? "#/projet/" + m.court : "#/librairie/" + m.id, rang: m.etat === "bientot" ? 2 : 0 })),
-			...etat.defis.filter((d) => d.ouvert).map((d) => ({ dessin: "serrure", titre: d.titre, sous: `${t("Défi")} · ${module(d.module)?.nom}`, vers: () => `#/defi/${d.module}/${d.nom}`, rang: 1 }))
+			...etat.defis.map((d) => ({ dessin: "drapeau", titre: d.titre, sous: `${t("Défi")} · ${module(d.module)?.nom}`, vers: () => `#/defi/${d.module}/${d.nom}`, rang: 1 }))
 		];
 		resultats = q ? tout.map((r) => ({ ...r, note: nu(r.titre).startsWith(q) ? 0 : nu(r.titre).includes(" " + q) ? 1 : nu(r.titre).includes(q) ? 2 : nu(r.sous).includes(q) ? 4 : 9 })).filter((r) => r.note < 9).sort((a, b) => a.note - b.note || a.rang - b.rang).slice(0, 40) : tout.filter((r) => r.rang === 0).slice(0, 8);
 		choix = 0;

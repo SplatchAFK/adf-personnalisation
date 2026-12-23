@@ -1,24 +1,26 @@
 import { h, t, vider, attendre, accorderHumeur, icone, garde, poserMots, systemeCalme, calme } from "./outils.js";
-import { etat, prendreCle, relire, sonder, ecouter, api, zoneDe, installes, notionsDe, quandPerdu } from "./donnees.js";
+import { etat, prendreCle, relire, sonder, ecouter, api, zoneDe, installes, quandPerdu } from "./donnees.js";
 import { monde } from "./monde.js";
 import * as accueil from "./accueil.js";
 import * as ciel from "./ciel.js";
 import * as cartes from "./cartes.js";
 import * as librairie from "./librairie.js";
-import * as defis from "./defis.js";
+import * as ctf from "./ctf.js";
+import * as parcours from "./parcours.js";
 import * as crypte from "./crypte.js";
 import * as jours from "./jours.js";
 import * as testeur from "./testeur.js";
 import * as projets from "./projets.js";
 import * as stats from "./stats.js";
+import * as trophees from "./trophees.js";
 import * as panneaux from "./panneaux.js";
 import { reglages } from "./reglages.js";
 import { guide, enGuide } from "./guide.js";
 
 const scene = document.getElementById("scene");
 const barre = document.getElementById("barre");
-const VUES = { "": accueil, librairie, ciel, cartes, defis: jours, ctf: defis, defi: crypte, testeur, projet: projets, jour: projets, dossier: projets, stats };
-const ONGLETS = [["", "planete", "Planète"], ["librairie", "livres", "Librairie"], ["ciel", "etoile", "Mon parcours"], ["defis", "drapeau", "Défis"], ["testeur", "marteau", "Le Testeur"], ["stats", "courbe", "Mes stats"]];
+const VUES = { "": accueil, librairie, ciel, cartes, parcours, defis: jours, ctf, defi: crypte, testeur, projet: projets, jour: projets, dossier: projets, stats, trophees };
+const ONGLETS = [["", "planete", "Planète"], ["librairie", "livres", "Librairie"], ["parcours", "etoile", "Mon parcours"], ["defis", "plume", "Défis du jour"], ["ctf", "drapeau", "CTF"], ["testeur", "marteau", "Le Testeur"], ["trophees", "trophee", "Trophées"], ["stats", "courbe", "Mes stats"]];
 let lance = false, courante = null, nomCourant = null, tour = 0, glisse, liens = [];
 
 const lire = () => {
@@ -26,19 +28,13 @@ const lire = () => {
 	return [nom in VUES ? nom : "", args.filter((a) => a !== "")];
 };
 
-const PARENTS = { defi: "ctf", ctf: "defis", jour: "defis", projet: "testeur", dossier: "testeur", cartes: "ciel" };
-const onglet = (nom) => nom === "defi" ? "defis" : PARENTS[nom] || nom;
-
-function parcoursDirect() {
-	const suite = etat.suite.id && etat.suite.id.split("/")[0];
-	const m = suite && notionsDe(suite).length ? suite : installes()[0]?.id;
-	return m ? "#/ciel/" + m : "#/librairie";
-}
+const PARENTS = { defi: "ctf", jour: "defis", projet: "testeur", dossier: "testeur", cartes: "parcours", ciel: "parcours" };
+const onglet = (nom) => PARENTS[nom] || nom;
 
 function peindreBarre() {
 	const neufs = etat.avis.filter((a) => !a.lu).length;
 	glisse = h("i.glisse", { "aria-hidden": "true" });
-	liens = ONGLETS.map(([nom, dessin, texte], i) => h("a.onglet", { href: nom === "ciel" ? parcoursDirect() : "#/" + nom, "data-nom": nom, "aria-keyshortcuts": i + 1 }, icone(dessin), h("span", null, t(texte))));
+	liens = ONGLETS.map(([nom, dessin, texte], i) => h("a.onglet", { href: "#/" + nom, "data-nom": nom, "aria-keyshortcuts": i + 1 }, icone(dessin), h("span", null, t(texte))));
 	const outil = (nom, dessin, texte, touche, action, badge) => h("button.rond", { type: "button", "aria-label": texte, "data-bulle": texte, "data-touche": touche, "data-nom": nom, onclick: action }, icone(dessin), badge ? h("b.badge", null, badge > 9 ? "9+" : badge) : null);
 	vider(barre,
 		h("a.marque", { href: "#/", "aria-label": "Atlas des fous" }, h("b", null, "ADF"), h("small", null, "bêta")),
@@ -61,7 +57,7 @@ addEventListener("resize", placerGlisse);
 
 function habiller() {
 	const r = document.documentElement, clarte = (c) => [1, 3, 5].reduce((a, i) => a + parseInt(c.slice(i, i + 2), 16), 0);
-	const choisi = etat.palette[0], cave = nomCourant === "ciel" || nomCourant === "defi";
+	const choisi = etat.palette[0], cave = ["ciel", "defi", "trophees"].includes(nomCourant);
 	const p = cave && clarte(choisi.fond) > 380 ? [...etat.themes].reverse().find((x) => clarte(x.fond) < 380) || choisi : choisi;
 	["fond", "panneau", "choisi", "bord", "clair", "doux", "accent", "bien", "alerte"].forEach((c) => r.style.setProperty("--" + c, p[c]));
 	const sombre = clarte(p.fond) < 380;
@@ -77,7 +73,7 @@ function habiller() {
 
 export async function aller() {
 	const [nom, args] = lire();
-	if (nom === "ciel" && !args.length) { location.replace(parcoursDirect()); return; }
+	if (nom === "ciel" && !args.length) { location.replace("#/parcours"); return; }
 	panneaux.fermer();
 	if (courante && nomCourant === nom && courante.args && courante.args(args)) return;
 	const moi = ++tour;
@@ -123,13 +119,14 @@ addEventListener("keydown", (e) => {
 		if (panneaux.fermer()) return;
 		if (ecrit && e.target.type !== "range") e.target.blur();
 		else if (courante && courante.touche && courante.touche(e)) return;
+		else if (nomCourant === "ctf" && lire()[1].length) location.hash = "#/ctf";
 		else if (nomCourant) location.hash = "#/" + (PARENTS[nomCourant] || "");
 		return;
 	}
 	if (ecrit || panneaux.ouvert()) return;
 	if (courante && courante.touche && courante.touche(e)) { e.preventDefault(); return; }
-	const rang = "123456".indexOf(e.key);
-	if (rang >= 0) location.hash = rang === 2 ? parcoursDirect() : "#/" + ONGLETS[rang][0];
+	const rang = "12345678".indexOf(e.key);
+	if (rang >= 0) location.hash = "#/" + ONGLETS[rang][0];
 	else if (e.key === "/") { e.preventDefault(); panneaux.recherche(); }
 	else if (e.key === "?") panneaux.aide();
 	else if (e.key.toLowerCase() === "n") panneaux.depeches();
@@ -190,7 +187,7 @@ async function demarrer() {
 	});
 	document.documentElement.classList.add("pret");
 	lance = true;
-	if (/^#?\/?$/.test(location.hash) && etat.reglages.depart) history.replaceState(null, "", etat.reglages.depart === 1 ? "#/librairie" : parcoursDirect());
+	if (/^#?\/?$/.test(location.hash) && etat.reglages.depart) history.replaceState(null, "", etat.reglages.depart === 1 ? "#/librairie" : "#/parcours");
 	aller();
 	if (!etat.reglages.accueilli) guide(true);
 	sonder(1500);

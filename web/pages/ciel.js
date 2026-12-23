@@ -34,7 +34,7 @@ export function ouvrir(scene, depart) {
 	const reste = h("a.touche", { href: "#/cartes/" + id }, icone("cartes"), t("Trier en cartes"));
 	const suite = h("button.touche.or", { type: "button", onclick: () => allerSuite() });
 	const racine = h(".ciel", { "--c": m.couleur || "var(--accent)" },
-		h("header.ciel-tete", null, h("a.retour", { href: "#/" }, icone("haut"), t("Remonter")), nom, h(".avancee", null, h("span.jauge", null, jauge), somme), rail),
+		h("header.ciel-tete", null, h("a.retour", { href: "#/parcours" }, icone("haut"), t("Mon parcours")), nom, h(".avancee", null, h("span.jauge", null, jauge), somme), rail),
 		liste, h(".firmament", null, titreGroupe, voute),
 		h("footer.ciel-pied", null, h("p", { "aria-hidden": "true" }, t("← → d'une étoile à l'autre   ↑ ↓ de constellation en constellation")), reste, suite));
 	scene.append(racine);

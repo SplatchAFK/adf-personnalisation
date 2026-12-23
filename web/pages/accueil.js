@@ -3,6 +3,7 @@ import { etat, installes, progres, module, notion, adresseNotion, etoiles, api }
 import { monde } from "./monde.js";
 import { dechiffrer, relief, eclat } from "./effets.js";
 import { grandTitre } from "./titre.js";
+import { adresseDefi } from "./series.js";
 
 const reperes = document.getElementById("reperes");
 const toile = document.getElementById("monde");
@@ -82,12 +83,12 @@ const jour = () => { const d = new Date(); return [d.getFullYear(), d.getMonth()
 
 function seance(boite, stats) {
 	const n = stats.exemple ? {} : { liens: stats.liens.at(-1), vues: stats.vues.at(-1), defis: stats.defis.at(-1), minutes: stats.minutes.at(-1) };
-	const reste = etat.defis.find((d) => d.ouvert && d.etat !== 2);
+	const reste = etat.defis.find((d) => d.etat === 1) || etat.defis.find((d) => d.etat !== 2);
 	const aSuivre = notion(etat.suite.id);
 	const taches = [
 		[t("Ouvrir un lien"), n.liens > 0 || n.vues > 0, aSuivre ? adresseNotion(aSuivre) : "#/librairie"],
 		[t("Allumer une étoile"), n.vues > 0, aSuivre ? adresseNotion(aSuivre) : "#/librairie"],
-		reste || n.defis > 0 ? [t("Réparer un bout de la machine"), n.defis > 0, "#/ctf"] : [t("Rester dix minutes"), n.minutes >= 10, "#/stats"]
+		reste || n.defis > 0 ? [t("Trouver un drapeau"), n.defis > 0, reste ? adresseDefi(reste) : "#/ctf"] : [t("Rester dix minutes"), n.minutes >= 10, "#/stats"]
 	];
 	const faites = taches.filter((x) => x[1]).length, scellee = faites === 3, neuve = scellee && garde.lire("sceau") !== jour();
 	vider(boite,
@@ -110,7 +111,8 @@ export function ouvrir(scene) {
 	else if (etat.suite.id) monde.cadrer(etat.suite.id.split("/")[0]);
 	else monde.poser("accueil");
 	scene.append(h(".accueil", null,
-		h(".accueil-texte", null, h("h1.pour-lecteur", null, "Atlas des fous"), titre, h("span.beta", null, "BÊTA"), suite, boite)));
+		h(".accueil-texte", null, h("h1.pour-lecteur", null, "Atlas des fous"), titre, h("span.beta", null, "BÊTA"), suite, boite, h("nav.portes", { "aria-label": t("Aller vers") },
+			[["librairie", "livres", t("La librairie des fous")], ["trophees", "trophee", t("Salle des trophées des fous")]].map(([ou, dessin, nom]) => h("a.touche.fine", { href: "#/" + ou }, icone(dessin), nom))))));
 	const arreter = grandTitre(titre, [{ texte: "ATLAS" }, { texte: "DES FOUS", part: .62, filets: true }]);
 	const relief_ = relief(suite, 7);
 

@@ -3,6 +3,7 @@ import { etat, agir, api, progres, installes, installe } from "./donnees.js";
 import { copier, maintenir, rouleaux } from "./effets.js";
 import { disque, mo } from "./disque.js";
 import { ouvrirPanneau, depeche, fermer } from "./panneaux.js";
+import { DOSAGE } from "./dosage.js";
 
 export function cadran() {
 	const nombre = rouleaux(etat.reglages.heures), phrase = h("p"), roue = h(".molette", { tabindex: 0, role: "slider", "aria-label": t("Heures par semaine"), "aria-valuemin": 1, "aria-valuemax": 40 }, h("i.repere-molette"), Array.from({ length: 24 }, (_, i) => h("i.cran", { "--a": i * 15 + "deg" })));
@@ -68,7 +69,7 @@ export function mesDonnees() {
 	setTimeout(() => disque(cadre, { part: etat.place / etat.limite, tranches: etat.modules.filter((m) => installe(m) && m.taille).map((m) => ({ poids: m.taille, couleur: m.couleur })), cote: 44 }), 60);
 	return [
 		explication(),
-		h(".ligne-disque", null, cadre, h("div", null, h("p.disque-compte", null, h("b", null, mo(etat.place)), h("span", null, t("sur {0}", mo(etat.limite)))), h("p", null, t("L'Atlas des fous ne prendra jamais plus de 500 Mo sur ton ordinateur, modules et progression compris. Au-delà, il refuse d'installer.")))),
+		h(".ligne-disque", null, cadre, h("div", null, h("p.disque-compte", null, h("b", null, mo(etat.place))), h("p", null, t("C'est la place utilisée sur ton ordinateur, modules et progression compris.")))),
 		h(".reglage", null, h("h4", null, t("Le dossier")), copier(h("button.commande", { type: "button", "aria-label": t("Copier le dossier") }, h("code", null, etat.dossier), icone("copier")), etat.dossier)),
 		h(".reglage", null, h("h4", null, t("Ce qu'il contient")), tableau),
 		h(".reglage", null, h("h4", null, t("Garder une copie")),
@@ -132,7 +133,8 @@ export function reglages(voulu) {
 			choix(t("Langue des liens"), t("Quels liens montrer, et dans quel ordre."), "liens", ["francais-avant", "tous", "francais", "anglais-avant"], [t("Français d'abord"), t("Ordre normal"), t("Français seulement"), t("Anglais d'abord")]),
 			choix(t("Ouvrir un lien"), t("Ce que fait un clic sur un lien."), "ouverture", ["navigateur", "copier"], [t("Dans un nouvel onglet"), t("Copier l'adresse")])]],
 		["defis", "drapeau", t("Défis"), () => [
-			choix(t("Défis du jour"), t("Trois petits défis choisis pour toi chaque jour : un programme, un bug et un drapeau."), "jour", ["oui", "non"], oui_non)]],
+			choix(t("Défis du jour"), t("Des petits défis choisis pour toi chaque jour."), "jour", ["oui", "non"], oui_non),
+			...DOSAGE().map(([cle, titre, note, valeurs, noms]) => choix(titre, note, cle, valeurs, noms))]],
 		["avis", "cloche", t("Notifications"), () => [
 			choix(t("Lesquelles recevoir"), t("Les mises à jour, les problèmes et les bonnes nouvelles. Jamais pendant un défi."), "notifications", ["toutes", "importantes", "aucune"], [t("Toutes"), t("Importantes seulement"), t("Aucune")]),
 			groupe(t("Essayer une notification"), t("Elle arrive en haut à droite, puis reste dans la cloche."), h(".rangee", null, essai("info", t("Information"), "lettre"), essai("bien", t("Bonne nouvelle"), "etoile"), essai("alerte", t("Problème"), "croix")))]],

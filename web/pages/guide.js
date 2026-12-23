@@ -91,7 +91,7 @@ export async function guide(premier = false) {
 	const pageDonnees = () => {
 		const toile = h("canvas", { "aria-hidden": "true" });
 		setTimeout(() => disque(toile, { part: etat.place / etat.limite, cote: 48 }), 40);
-		return [h("h2", null, t("Tes données restent chez toi")), h(".guide-donnees", null, explication(), h("figure", null, toile, h("figcaption", null, h("b", null, t("500 Mo au maximum")), h("p", null, t("L'Atlas des fous ne prendra jamais plus. {0} pour l'instant.", mo(etat.place)))))), h("p", null, t("Le dossier :"), " ", h("code", null, etat.dossier)), pied(avancer)];
+		return [h("h2", null, t("Tes données restent chez toi")), h(".guide-donnees", null, explication(), h("figure", null, toile, h("figcaption", null, h("b", null, mo(etat.place)), h("p", null, t("C'est la place utilisée pour l'instant."))))), h("p", null, t("Le dossier :"), " ", h("code", null, etat.dossier)), pied(avancer)];
 	};
 
 	const pageModule = () => {

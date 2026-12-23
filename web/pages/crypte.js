@@ -1,9 +1,10 @@
-import { h, t, icone, vider, boucle, calme, doux, melange, borne, attendre, PIECES } from "./outils.js";
-import { etat, defi, notion, adresseNotion, api, relire } from "./donnees.js";
+import { h, t, icone, vider, boucle, calme, doux, melange, borne, attendre } from "./outils.js";
+import { defi, module, notion, adresseNotion, api, relire } from "./donnees.js";
 import { monde } from "./monde.js";
-import { scribe, secouer, eclat, copier, maintenir, rouleaux } from "./effets.js";
+import { scribe, secouer, eclat, maintenir, rouleaux } from "./effets.js";
 import { depeche } from "./panneaux.js";
-import { pieceDe, suivantDe, adresseDefi } from "./defis.js";
+import { defisDe, partiesDe, suivantDe, adresseDefi, adresseSerie, crans } from "./series.js";
+import { ouvrirTerminal, commande } from "./labo.js";
 
 const CASES = 14, PAS = 4;
 
@@ -56,18 +57,26 @@ function mur(toile, gravures) {
 export function ouvrir(scene, [mod, nom]) {
 	const id = `${mod}/defi-${nom}`;
 	let d = defi(id);
-	if (!d || !d.ouvert) { setTimeout(() => { location.hash = "#/ctf"; }); return {}; }
+	if (!d) { setTimeout(() => { location.hash = "#/ctf"; }); return {}; }
+	const maison = adresseSerie({ id: mod });
 	monde.dormir(true);
 	const toile = h("canvas.mur", { "aria-hidden": "true" });
 	const consigne = h("p.scribe.consigne"), cote = h(".etabli"), porte = h(".porte");
-	const aides = d.notions.map((n) => notion(n)).filter(Boolean);
+	const aides = d.notions.map((n) => notion(n)).filter(Boolean), indices = h(".indices");
 	const racine = h(".crypte", null, toile,
-		h("header", null, h("a.retour", { href: "#/ctf" }, icone("gauche"), t("Sortir")), h("h1", null, d.titre), h("p", null, icone(PIECES[d.piece - 1]), etat.pieces[d.piece - 1])),
-		h("section.tablette", null, consigne, aides.length ? h("details.coup-de-pouce", null, h("summary", null, t("Un coup de pouce ?")), h("p", null, t("Tout ce qu'il faut savoir est dans ces notions :")), h("ul", null, aides.map((n) => h("li", null, h("a", { href: adresseNotion(n) }, n.titre))))) : null),
+		h("header", null, h("a.retour", { href: maison }, icone("gauche"), module(mod)?.nom || t("Sortir")), h("h1", null, d.titre), h("p", null, crans(d.niveau), d.partie)),
+		h("section.tablette", null, consigne, indices, aides.length ? h("details.coup-de-pouce", null, h("summary", null, t("Les notions qui servent")), h("ul", null, aides.map((n) => h("li", null, h("a", { href: adresseNotion(n) }, n.titre))))) : null),
 		cote, porte);
 	scene.append(racine);
 	const eteindre = mur(toile, [...aides.map((n) => n.titre.toUpperCase()), "LA PORTE N'AIME PAS LES DEVINETTES", "LIS TOUT", "CHERCHE CE QUI CLOCHE"].map((g) => t(g)).slice(0, 6));
 	scribe(consigne, d.consigne, { vite: 1.3, fautes: 1 });
+
+	function peindreIndices(neuf) {
+		const reste = d.nbIndices - d.indices.length;
+		vider(indices, d.indices.length ? h("ol", null, d.indices.map((x, i) => h("li", { class: neuf && i === d.indices.length - 1 ? "neuf" : null }, x))) : null,
+			reste > 0 ? h("button.touche.fine", { type: "button", onclick: async () => { const r = await api("indice", { id }); if (r.bien) { await relire(); d = defi(id) || d; peindreIndices(true); } } }, icone("aide"), d.indices.length ? t("Un autre indice, reste {0}", reste) : t("Un indice, reste {0}", reste)) : null);
+	}
+	peindreIndices();
 
 	const champ = h("input.drapeau-saisie", { type: "text", maxlength: 60, autocomplete: "off", autocapitalize: "off", spellcheck: "false", "aria-label": t("Le drapeau, {0} signes entre les accolades", CASES) });
 	const cases = h(".cases", { "aria-hidden": "true" }, Array.from({ length: CASES }, () => h("b")));
@@ -99,15 +108,15 @@ export function ouvrir(scene, [mod, nom]) {
 		gagne = true;
 		await relire();
 		d = defi(id);
-		const p = pieceDe(d), s = suivantDe(d), total = etat.defis.filter((x) => x.etat === 2).length;
+		const p = partiesDe(mod).find((x) => x.nom === d.partie), s = suivantDe(d), tous = defisDe(mod), total = tous.filter((x) => x.etat === 2).length;
 		racine.classList.add("ouverte");
 		if (!doux()) for (let k = 0; k < 4; k++) { eclat({ x: innerWidth / 2 + (k - 1.5) * 130, y: innerHeight * .5 }, null, 40); await attendre(110); }
 		await attendre(700);
 		if (!racine.isConnected) return;
 		const compteur = rouleaux(total, { delai: 200, large: 2 });
-		const but = h(".victoire", { role: "dialog", "aria-label": t("Défi réussi") }, h("p", null, t("La porte s'ouvre")), h("strong", null, compteur, h("span", null, "/" + etat.defis.length)),
-			h("p.piece-gagnee", null, icone(PIECES[d.piece - 1]), p.faits === p.total ? t("{0} : entièrement réparé", p.nom) : t("{0} : {1} sur {2}", p.nom, p.faits, p.total)),
-			h(".rangee", null, h("a.touche", { href: "#/ctf" }, t("Voir la machine")), s ? h("a.touche.or", { href: adresseDefi(s) }, t("Suivant : {0}", s.titre), icone("droite")) : null));
+		const but = h(".victoire", { role: "dialog", "aria-label": t("Défi réussi") }, h("p", null, t("La porte s'ouvre")), h("strong", null, compteur, h("span", null, "/" + tous.length)),
+			h("p.piece-gagnee", null, icone("drapeau"), total === tous.length ? t("La série est finie. Tu as trouvé tous ses drapeaux.") : p.faits === p.defis.length ? t("{0} : partie finie", p.nom) : t("{0} : {1} sur {2}", p.nom, p.faits, p.defis.length)),
+			h(".rangee", null, h("a.touche", { href: maison }, t("Voir la série")), s ? h("a.touche.or", { href: adresseDefi(s) }, t("Suivant : {0}", s.titre), icone("droite")) : null));
 		racine.append(but);
 		but.querySelector(".touche.or, .touche").focus({ preventScroll: true });
 	}
@@ -119,8 +128,9 @@ export function ouvrir(scene, [mod, nom]) {
 		if (neuf) depeche({ genre: "info", texte: t("Les fichiers du défi sont comme au premier jour.") });
 		const refaire = () => maintenir(h("button.touche.fine", { type: "button" }, h("i.niveau"), h("span", null, t("Maintiens pour tout remettre à neuf"))), () => preparer(true));
 		if (d.interne) { console_(r.dossier, refaire()); return; }
-		vider(cote, h(".vrai-terminal", null, h("h2", null, t("Celui-ci se passe dans ton vrai terminal")), h("p", null, t("Les fichiers sont prêts. Colle cette ligne, travaille, puis rapporte le drapeau ici.")),
-			copier(h("button.commande", { type: "button", "aria-label": t("Copier la commande") }, h("code", null, `cd "${r.dossier}" && ls`), icone("copier")), `cd "${r.dossier}" && ls`), refaire()));
+		const ligne = commande("adf labo " + nom);
+		vider(cote, h(".vrai-terminal", null, h("h2", null, t("Celui-ci se passe dans ton vrai terminal")), h("p", null, t("Les fichiers sont prêts dans ton labo. Travaille là-bas comme tu veux, puis rapporte le drapeau ici.")),
+			h("button.touche.or", { type: "button", onclick: () => ouvrirTerminal(id, ligne) }, icone("clavier"), t("Ouvrir un terminal ici")), h("small", null, t("ou, dans ton terminal :")), ligne, h("code.chemin", null, r.dossier), refaire()));
 	}
 
 	function console_(dossier, refaire) {
@@ -163,7 +173,7 @@ export function ouvrir(scene, [mod, nom]) {
 			for (const x of r.lignes) { dire(x); if (r.lignes.length < 24) await attendre(18); }
 			const trouve = /flag_des_fous\{([^}]+)\}/.exec(r.lignes.join("\n"));
 			if (trouve && !gagne) dire(t("C'est un drapeau. Copie-le dans la porte."), "or");
-			if (r.bon) gagner(); else if (r.sortir) location.hash = "#/ctf";
+			if (r.bon) gagner(); else if (r.sortir) location.hash = maison;
 		});
 		if (innerWidth > 820) entree.focus({ preventScroll: true });
 	}
