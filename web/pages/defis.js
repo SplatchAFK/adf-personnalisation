@@ -3,6 +3,7 @@ import { etat, defi, module } from "./donnees.js";
 import { monde } from "./monde.js";
 import { machine, PLACES } from "./machine.js";
 import { rouleaux } from "./effets.js";
+import { volets } from "./projets.js";
 
 let garde = null;
 export const adresseDefi = (d) => `#/defi/${d.module}/${d.nom}`;
@@ -13,7 +14,7 @@ export function ouvrir(scene) {
 	const clair = document.documentElement.dataset.nuit === "non";
 	monde.poser(clair ? "petit" : "ombre");
 	if (!etat.defis.length) {
-		scene.append(h(".defis.vide", null, h("h1", null, t("La machine en panne")), h("p", null, t("Chaque défi répare un bout de la machine. Ils arrivent avec les modules : installe le shell pour commencer.")), h("a.touche.or", { href: "#/librairie/shell" }, t("Ouvrir la librairie"), icone("droite"))));
+		scene.append(h(".defis.vide", null, h("h1", null, t("La machine en panne")), h("p", null, t("Chaque défi répare un bout de la machine. Ils arrivent avec les modules : installe le shell pour commencer.")), h("a.touche.or", { href: "#/librairie/shell" }, t("Ouvrir la librairie"), icone("droite")), volets("defis")));
 		return {};
 	}
 	let liste = ordre(), ici = Math.max(0, liste.findIndex((d) => d.id === garde));
@@ -24,7 +25,7 @@ export function ouvrir(scene) {
 	const anneau = h(".anneau"), manege = h(".manege", { role: "listbox", "aria-label": t("Défis"), tabindex: 0 }, anneau);
 	const phrase = h("p.consigne-courte"), entree = h("a.touche.or.grande");
 	scene.append(h(".defis", null,
-		h("header", null, h("h1", null, t("La machine en panne")), h("p.repare", null, nombre, h("span", null, t("sur {0} réparés", liste.length)))),
+		h("header", null, h("h1", null, t("La machine en panne")), volets("defis"), h("p.repare", null, nombre, h("span", null, t("sur {0} réparés", liste.length)))),
 		h(".atelier", null, toile, pieces),
 		h(".piste", null, h("button.rond.tourne.a-gauche", { type: "button", "aria-label": t("Précédent"), onclick: () => viser(ici - 1) }, icone("gauche")), manege, h("button.rond.tourne.a-droite", { type: "button", "aria-label": t("Suivant"), onclick: () => viser(ici + 1) }, icone("droite"))),
 		h("footer", null, phrase, entree)));

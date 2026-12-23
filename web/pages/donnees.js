@@ -1,6 +1,6 @@
 import { t, accord } from "./outils.js";
 
-export const etat = { modules: [], notions: [], defis: [], avis: [], themes: [], palette: [], pieces: [], conseils: [], reglages: {}, suite: {}, chantier: {} };
+export const etat = { modules: [], notions: [], defis: [], avis: [], themes: [], palette: [], pieces: [], conseils: [], reglages: {}, suite: {}, chantier: {}, juge: {} };
 const ecouteurs = new Set();
 let cle = "";
 let perdu = false;
@@ -47,7 +47,6 @@ export async function relire() {
 	const neuf = await api("etat");
 	if (!neuf.bien) return false;
 	Object.assign(etat, neuf);
-	etat.chantier = neuf.chantier;
 	ecouteurs.forEach((f) => f());
 	return true;
 }
@@ -75,10 +74,12 @@ export async function sonder(attente) {
 }
 
 export const module = (id) => etat.modules.find((m) => m.id === id);
+export const installe = (m) => m.etat === "installe" || m.etat === "maj";
+export const projets = () => etat.modules.filter((m) => m.genre === "projet");
 export const notion = (id) => etat.notions.find((n) => n.id === id);
 export const defi = (id) => etat.defis.find((d) => d.id === id);
 export const notionsDe = (id) => etat.notions.filter((n) => n.module === id);
-export const installes = () => etat.modules.filter((m) => (m.etat === "installe" || m.etat === "maj") && notionsDe(m.id).length);
+export const installes = () => etat.modules.filter((m) => installe(m) && notionsDe(m.id).length);
 
 export function progres(id) {
 	const liste = notionsDe(id), faits = liste.filter((n) => n.etat === 2).length;

@@ -7,13 +7,14 @@ import * as cartes from "./cartes.js";
 import * as librairie from "./librairie.js";
 import * as defis from "./defis.js";
 import * as crypte from "./crypte.js";
+import * as projets from "./projets.js";
 import * as stats from "./stats.js";
 import * as panneaux from "./panneaux.js";
 
 const scene = document.getElementById("scene");
 const barre = document.getElementById("barre");
-const VUES = { "": accueil, librairie, ciel, cartes, defis, defi: crypte, stats };
-const ONGLETS = [["", "planete", "Planète"], ["librairie", "livres", "Librairie"], ["ciel", "etoile", "Mon parcours"], ["defis", "serrure", "Les défis"], ["stats", "courbe", "Mes stats"]];
+const VUES = { "": accueil, librairie, ciel, cartes, defis, defi: crypte, projets, projet: projets, stats };
+const ONGLETS = [["", "planete", "Planète"], ["librairie", "livres", "Librairie"], ["ciel", "etoile", "Mon parcours"], ["defis", "serrure", "Le Testeur"], ["stats", "courbe", "Mes stats"]];
 let lance = false, courante = null, nomCourant = null, tour = 0, glisse, liens = [];
 
 const lire = () => {
@@ -21,7 +22,7 @@ const lire = () => {
 	return [nom in VUES ? nom : "", args.filter((a) => a !== "")];
 };
 
-const onglet = (nom) => nom === "defi" ? "defis" : nom === "cartes" ? "ciel" : nom;
+const onglet = (nom) => ["defi", "projets", "projet"].includes(nom) ? "defis" : nom === "cartes" ? "ciel" : nom;
 
 function parcoursDirect() {
 	const suite = etat.suite.id && etat.suite.id.split("/")[0];
@@ -109,7 +110,7 @@ addEventListener("keydown", (e) => {
 		if (panneaux.fermer()) return;
 		if (ecrit && e.target.type !== "range") e.target.blur();
 		else if (courante && courante.touche && courante.touche(e)) return;
-		else if (nomCourant) location.hash = nomCourant === "defi" ? "#/defis" : "#/";
+		else if (nomCourant) location.hash = { defi: "#/defis", projet: "#/projets" }[nomCourant] || "#/";
 		return;
 	}
 	if (ecrit || panneaux.ouvert()) return;

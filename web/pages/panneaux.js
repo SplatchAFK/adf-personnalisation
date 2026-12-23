@@ -1,5 +1,5 @@
 import { h, t, icone, vider, garde, accorderHumeur, borne, tirer, calme, accord, systemeCalme } from "./outils.js";
-import { etat, agir, api, module, notion, adresseNotion, progres, installes, notionsDe } from "./donnees.js";
+import { etat, agir, api, module, notion, adresseNotion, progres, installes, installe, notionsDe } from "./donnees.js";
 import { envoler, copier, eclat, rouleaux } from "./effets.js";
 
 const voile = document.getElementById("voile");
@@ -81,7 +81,7 @@ export function concentrer(oui) {
 	if (!oui) attente.splice(0).slice(-3).forEach((d) => depeche(d));
 }
 
-const LIEUX = { librairie: "#/librairie", modules: "#/librairie", parcours: "#/ciel", defis: "#/defis", stats: "#/stats" };
+const LIEUX = { librairie: "#/librairie", modules: "#/librairie", parcours: "#/ciel", defis: "#/defis", projets: "#/projets", stats: "#/stats" };
 function destination(a) {
 	if (a.aller === "nouveautes") return () => lettre();
 	const m = a.aller.startsWith("module:") ? a.aller.slice(7) : "";
@@ -137,14 +137,14 @@ export function lettre() {
 }
 
 export function aide() {
-	const l = [["1 2 3 4 5", t("changer d'écran")], ["← → ↑ ↓", t("se déplacer dans l'écran")], [t("Entrée"), t("ouvrir, valider")], [t("Échap"), t("revenir en arrière")], ["/", t("rechercher partout")], ["N", t("les dépêches")], ["R", t("les réglages")], ["C", t("garder un module en favori")], ["?", t("cette aide")]];
+	const l = [["1 2 3 4 5", t("changer d'écran")], ["← → ↑ ↓", t("se déplacer dans l'écran")], [t("Entrée"), t("ouvrir, valider")], [t("Échap"), t("revenir en arrière")], ["/", t("rechercher partout")], ["N", t("les dépêches")], ["R", t("les réglages")], ["C", t("garder un module en favori")], ["P", t("passer des modules aux projets")], ["T", t("tester un projet")], ["?", t("cette aide")]];
 	ouvrirPanneau("aide", t("Tout au clavier"), h("dl.raccourcis", null, l.map(([a, b]) => h("div", null, h("dt", null, a.split(" ").map((k) => h("kbd", null, k))), h("dd", null, b)))));
 }
 
 const nu = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 export function recherche() {
-	const champ = h("input", { type: "search", placeholder: t("Une notion, un module, un défi…"), autofocus: true, autocomplete: "off", spellcheck: "false", "aria-label": t("Rechercher") });
+	const champ = h("input", { type: "search", placeholder: t("Une notion, un module, un projet…"), autofocus: true, autocomplete: "off", spellcheck: "false", "aria-label": t("Rechercher") });
 	const liste = h("ul.trouvailles", { role: "listbox" });
 	let choix = 0, resultats = [];
 	const surligner = (texte, q) => {
@@ -155,7 +155,7 @@ export function recherche() {
 		const q = nu(champ.value.trim());
 		const tout = [
 			...etat.notions.map((n) => ({ dessin: n.etat === 2 ? "etoile" : "creuse", titre: n.titre, sous: `${module(n.module)?.nom} · ${n.groupe}`, vers: () => adresseNotion(n), rang: 1 })),
-			...etat.modules.filter((m) => m.genre !== "interface").map((m) => ({ dessin: "livres", titre: m.nom, sous: `${m.domaine} · ${m.etat === "bientot" ? t("en préparation") : m.etat === "pret" ? t("prêt à installer") : t("installé")}`, vers: () => "#/librairie/" + m.id, rang: m.etat === "bientot" ? 2 : 0 })),
+			...etat.modules.filter((m) => m.genre !== "interface").map((m) => ({ dessin: m.genre === "projet" ? "serrure" : "livres", titre: m.nom, sous: `${m.genre === "projet" ? t("Projet") + " · " : ""}${m.domaine} · ${m.etat === "bientot" ? t("en préparation") : m.etat === "pret" ? t("prêt à installer") : t("installé")}`, vers: () => m.genre === "projet" && installe(m) ? "#/projet/" + m.court : "#/librairie/" + m.id, rang: m.etat === "bientot" ? 2 : 0 })),
 			...etat.defis.filter((d) => d.ouvert).map((d) => ({ dessin: "serrure", titre: d.titre, sous: `${t("Défi")} · ${module(d.module)?.nom}`, vers: () => `#/defi/${d.module}/${d.nom}`, rang: 1 }))
 		];
 		resultats = q ? tout.map((r) => ({ ...r, note: nu(r.titre).startsWith(q) ? 0 : nu(r.titre).includes(" " + q) ? 1 : nu(r.titre).includes(q) ? 2 : nu(r.sous).includes(q) ? 4 : 9 })).filter((r) => r.note < 9).sort((a, b) => a.note - b.note || a.rang - b.rang).slice(0, 40) : tout.filter((r) => r.rang === 0).slice(0, 8);
