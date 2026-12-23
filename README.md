@@ -5,5 +5,6 @@ Une famille de modules de l'Atlas des fous : ce qui change l'allure de l'outil. 
 | Dossier | Module |
 |---|---|
 | `web` | L'Atlas dans le navigateur |
+| `stats-des-fous` | Stats des fous, des graphes en plus |
 
 Les sources et les licences sont écrites dans le `README.md` et le `PROVENANCE.md` de chaque module.
