@@ -48,8 +48,8 @@ function etabli(scene, { cle, valeur, nom, parent, retour, fiche }) {
 	const id = cle === "id" ? valeur : "libre", quoi = { [cle]: valeur };
 	let vu = null, suivi = 0, ferme = false, marque = fiche ? fiche().fait : false;
 	const titre = h("h1", null, nom), etiquette = h("p.etat-projet"), sujet = h("section.plaque.sujet", { tabindex: 0, "aria-label": t("Le sujet") });
-	const actions = h(".actions"), resultats = h("section.plaque.resultats", { "aria-live": "polite", "aria-label": t("Les résultats") }), aides = h(".aides");
-	scene.append(h(".projet", null, h("header", null, h("a.retour", { href: "#/" + parent }, icone("gauche"), retour), titre, etiquette), sujet, h(".atelier-projet", null, actions, resultats, aides)));
+	const actions = h(".actions"), resultats = h("section.plaque.resultats", { "aria-live": "polite", "aria-label": t("Les résultats") }), aides = h(".aides"), ailleurs = h(".aides.ailleurs");
+	scene.append(h(".projet", null, h("header", null, h("a.retour", { href: "#/" + parent }, icone("gauche"), retour), titre, etiquette), sujet, h(".atelier-projet", null, actions, resultats, aides, ailleurs)));
 	dechiffrer(titre, nom);
 
 	function peindreActions() {
@@ -76,6 +76,8 @@ function etabli(scene, { cle, valeur, nom, parent, retour, fiche }) {
 		const l = vu.notions.map((n) => notion(n)).filter(Boolean);
 		vider(aides, h("h2", null, t("Notions utiles")), l.length ? h("ul", null, l.map((n) => h("li", null, h("a", { href: adresseNotion(n) }, icone(n.etat === 2 ? "etoile" : "creuse"), n.titre)))) : h("p", null, h("a", { href: "#/librairie/" + vu.module }, t("Installe « {0} » pour les lire.", module(vu.module)?.nom || vu.module))));
 		aides.hidden = !vu.module;
+		vider(ailleurs, h("h2", null, t("À lire ailleurs")), h("p", null, t("Des pages d'autres sites. Elles ne sont pas toutes libres : ici, il n'y a que le lien.")), h("ul", null, vu.ailleurs.map((a) => h("li", null, h("a", { href: a.adresse, target: "_blank", rel: "noopener noreferrer" }, icone("sortie"), h("span", null, a.titre, " ", h("small", null, t(a.langue))))))));
+		ailleurs.hidden = !vu.ailleurs.length;
 		peindreActions();
 	}
 
