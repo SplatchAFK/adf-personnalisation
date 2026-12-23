@@ -23,6 +23,11 @@ export function ouvrir(scene) {
 			h("a.touche.or.grande", { href: adresseNotion(n) }, n.etat === 1 ? t("Continuer") : t("Commencer"), icone("droite"))), 4);
 	}
 
+	function rang(m) {
+		const p = progres(m.id).part;
+		return p > 0 && p < 1 ? 0 : p ? 2 : 1;
+	}
+
 	function carteModule(m, i) {
 		const p = progres(m.id), n = prochaine(m.id);
 		return h("a.voie", { href: "#/ciel/" + m.id, "--c": m.couleur || "var(--accent)", "--i": i, "aria-label": `${m.nom}, ${etoiles(p)}` },
@@ -46,7 +51,7 @@ export function ouvrir(scene) {
 	}
 
 	function peindre() {
-		const l = installes(), total = l.reduce((a, m) => a + progres(m.id).total, 0), faits = l.reduce((a, m) => a + progres(m.id).faits, 0), c = conseils();
+		const l = [...installes()].sort((a, b) => rang(a) - rang(b)), total = l.reduce((a, m) => a + progres(m.id).total, 0), faits = l.reduce((a, m) => a + progres(m.id).faits, 0), c = conseils();
 		vider(somme, l.length ? [rouleaux(faits, { delai: 200 }), h("span", null, accord(total, "étoile allumée sur {0}", "étoiles allumées sur {0}"))] : null);
 		const suivis = projets().filter((m) => installe(m)), codes = series().filter((s) => s.installe);
 		vider(corps,
