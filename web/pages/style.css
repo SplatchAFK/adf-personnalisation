@@ -781,6 +781,8 @@ body[data-vue="librairie"] #scene::before { content: ""; position: fixed; inset:
 .champ-dossier input:focus-visible { outline: none; }
 .champ-dossier input::placeholder { color: var(--doux); opacity: 1; }
 .champ-dossier > .icone { flex: none; width: 20px; height: 20px; }
+@media (max-width: 480px) { .champ-dossier { flex-wrap: wrap; padding-bottom: 12px; } .champ-dossier input { flex: 1 1 70%; } .champ-dossier .touche { flex: 1 1 auto; justify-content: center; } }
+.testeur .plaque { grid-template-columns: minmax(0, 1fr); }
 .explorateur { background: var(--fond); box-shadow: 0 0 0 2px var(--bord); }
 .explorateur header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 18px; padding: 10px 14px; font-size: .84rem; color: var(--doux); border-bottom: 2px solid var(--choisi); }
 .explorateur code { font: 600 .84rem/1.4 var(--titre); color: var(--clair); overflow-wrap: anywhere; }
@@ -804,6 +806,9 @@ body[data-vue="librairie"] #scene::before { content: ""; position: fixed; inset:
 .verifie dd { color: var(--doux); }
 .actions form { grid-column: 1/-1; }
 .actions > .commande:nth-child(2):nth-last-child(2) ~ .touche.fine { grid-column: 1/-1; justify-self: start; }
+.actions .refus { color: var(--alerte); }
+.actions .refus:empty { display: none; }
+.actions .refus ~ * { grid-column: 1/-1; justify-self: start; }
 .invite-stats { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 24px; }
 .barres-muettes { display: flex; align-items: flex-end; gap: 4px; height: 58px; }
 .barres-muettes i { width: 9px; height: calc(var(--v) * 100%); background: var(--accent); opacity: .7; }

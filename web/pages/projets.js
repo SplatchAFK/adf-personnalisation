@@ -48,6 +48,7 @@ function etabli(scene, { cle, valeur, nom, parent, retour, fiche }) {
 	const id = cle === "id" ? valeur : "libre", quoi = { [cle]: valeur };
 	let vu = null, suivi = 0, ferme = false, marque = fiche ? fiche().fait : false;
 	const titre = h("h1", null, nom), etiquette = h("p.etat-projet"), sujet = h("section.plaque.sujet", { tabindex: 0, "aria-label": t("Le sujet") });
+	let rate = "", refus = "";
 	const actions = h(".actions"), resultats = h("section.plaque.resultats", { "aria-live": "polite", "aria-label": t("Les résultats") }), aides = h(".aides"), ailleurs = h(".aides.ailleurs");
 	scene.append(h(".projet", null, h("header", null, h("a.retour", { href: "#/" + parent }, icone("gauche"), retour), titre, etiquette), sujet, h(".atelier-projet", null, actions, resultats, aides, ailleurs)));
 	dechiffrer(titre, nom);
@@ -60,8 +61,8 @@ function etabli(scene, { cle, valeur, nom, parent, retour, fiche }) {
 		const commande = `cd "${vu.dossier}"`, ligne = copier(h("button.commande", { type: "button", "aria-label": t("Copier la commande") }, h("code", null, commande), icone("copier")), commande);
 		const neuf = vu.casse || vu.drapeau ? h("button.touche.fine", { type: "button", onclick: refaire }, t("Remettre les fichiers du début")) : null;
 		if (vu.drapeau) {
-			const champ = h("input", { type: "text", placeholder: "flag_des_fous{…}", autocomplete: "off", spellcheck: "false", "aria-label": t("Ton drapeau") });
-			vider(actions, h("form.champ-dossier", { onsubmit: (e) => { e.preventDefault(); proposer(champ); } }, icone("drapeau"), champ, h("button.touche.or", { type: "submit" }, t("Vérifier"))), ligne, neuf);
+			const champ = h("input", { type: "text", placeholder: "flag_des_fous{…}", autocomplete: "off", spellcheck: "false", "aria-label": t("Ton drapeau"), value: rate });
+			vider(actions, h("form.champ-dossier", { onsubmit: (e) => { e.preventDefault(); proposer(champ); } }, icone("drapeau"), champ, h("button.touche.or", { type: "submit" }, t("Vérifier"))), h("p.refus", { role: "status" }, refus), ligne, neuf);
 			return;
 		}
 		vider(actions,
@@ -76,7 +77,7 @@ function etabli(scene, { cle, valeur, nom, parent, retour, fiche }) {
 		const l = vu.notions.map((n) => notion(n)).filter(Boolean);
 		vider(aides, h("h2", null, t("Notions utiles")), l.length ? h("ul", null, l.map((n) => h("li", null, h("a", { href: adresseNotion(n) }, icone(n.etat === 2 ? "etoile" : "creuse"), n.titre)))) : h("p", null, h("a", { href: "#/librairie/" + vu.module }, t("Installe « {0} » pour les lire.", module(vu.module)?.nom || vu.module))));
 		aides.hidden = !vu.module;
-		vider(ailleurs, h("h2", null, t("À lire ailleurs")), h("p", null, t("Des pages d'autres sites. Elles ne sont pas toutes libres : ici, il n'y a que le lien.")), h("ul", null, vu.ailleurs.map((a) => h("li", null, h("a", { href: a.adresse, target: "_blank", rel: "noopener noreferrer" }, icone("sortie"), h("span", null, a.titre, " ", h("small", null, t(a.langue))))))));
+		vider(ailleurs, h("h2", null, t("À lire ailleurs")), h("p", null, t("Des pages d'autres sites. Elles ne sont pas toutes libres : ici, il n'y a que le lien.")), h("ul", null, vu.ailleurs.map((a) => h("li", null, h("a", { href: a.adresse, target: "_blank", rel: "noopener noreferrer" }, icone("sortie"), h("span", null, a.titre, " ", h("small", null, { anglais: t("anglais"), "français": t("français") }[a.langue] || a.langue)))))));
 		ailleurs.hidden = !vu.ailleurs.length;
 		peindreActions();
 	}
@@ -107,8 +108,13 @@ function etabli(scene, { cle, valeur, nom, parent, retour, fiche }) {
 	async function proposer(champ) {
 		if (!champ.value.trim()) return;
 		const r = await api("drapeau-jour", { ...quoi, reponse: champ.value.trim() });
+		rate = r.bon ? "" : champ.value;
+		refus = r.bon ? "" : r.bien ? t("Ce n'est pas le bon drapeau.") : t("La vérification n'a pas répondu. Essaie encore.");
 		await relire();
-		if (r.bon) gagner(); else { secouer(actions.querySelector("form")); champ.select(); }
+		await lire();
+		if (r.bon) { gagner(); return; }
+		secouer(actions.querySelector("form"));
+		actions.querySelector("input")?.select();
 	}
 
 	function gagner() {
