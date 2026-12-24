@@ -10,8 +10,7 @@ import { mo } from "./disque.js";
 import { reprendre } from "./crypte.js";
 import { tutoriel } from "./tutoriel.js";
 
-const TOUS = "";
-let theme = TOUS, niveau = 0;
+let ordre = "niveau", choisi = "";
 
 export function carteSerie(s, i) {
 	const p = partSerie(s), fini = p.total && p.faits === p.total;
@@ -25,27 +24,32 @@ export function carteSerie(s, i) {
 }
 
 function accueil(scene) {
-	const somme = h("p.repare"), themes = h("nav.themes-ctf", { "aria-label": t("Thèmes") }), niveaux = h(".themes-ctf.niveaux", { role: "group", "aria-label": t("Niveau") }), rien = h("p.allumes", { "aria-live": "polite" }), grille = h(".series"), haut = h(".ctf-actions");
+	const somme = h("p.repare"), ordres = h(".themes-ctf", { role: "group", "aria-label": t("Ranger par") }), choix = h(".themes-ctf", { role: "group", "aria-label": t("Montrer") }), rayons = h(".etageres"), haut = h(".ctf-actions");
+	const DITS = ["", t("Pour commencer. Un terminal et un peu de curiosité suffisent."), t("Tu connais les commandes de base. Il faut les combiner."), t("Il faut comprendre comment ça marche dedans."), t("Prends ton temps, et de quoi noter.")];
 	const regle = h("details.regle-ctf", { open: !etat.reglages.tuto }, h("summary", null, t("Comment ça marche ?")), h("ol", null,
 		h("li", null, t("Chaque défi cache un drapeau. Il ressemble toujours à ceci :"), " ", h("code", null, "flag_des_fous{...}")),
 		h("li", null, t("Tu reçois des fichiers. Tu les ouvres dans un vrai terminal, avec les outils que tu veux.")),
 		h("li", null, t("Bloqué ? Chaque défi a un indice, un seul, et les notions qui servent."))), h("a.touche.fine", { href: "#/ctf/tuto" }, t("Refaire le tuto"), icone("droite")));
-	scene.append(h(".hub.ctf-page", null, h("header", null, h("h1", null, t("Les CTF")), somme, haut), regle, h(".tris-ctf", null, themes, niveaux), rien, grille, carteHome()));
+	scene.append(h(".hub.ctf-page", null, h("header", null, h("h1", null, t("Les CTF")), somme, haut), regle, h(".tris-ctf", null, ordres, choix), rayons, carteHome()));
+	const etagere = (nom, dit, l) => {
+		const p = l.map(partSerie), faits = p.reduce((n, x) => n + x.faits, 0), total = p.reduce((n, x) => n + x.total, 0);
+		return h("section.etagere", null, h("header", null, h("h2", null, nom), dit ? h("p", null, dit) : null, h("small", null, total ? t(faits > 1 ? "{0} drapeaux sur {1}" : "{0} drapeau sur {1}", faits, total) : accord(l.length, "{0} série", "{0} séries"))), h(".series", null, l.map(carteSerie)));
+	};
+
 	function peindre() {
-		const l = series(), noms = [...new Set(l.map((s) => s.rayon))].sort((a, b) => a.localeCompare(b));
-		if (theme && !noms.includes(theme)) theme = TOUS;
-		const total = etat.defis.length, faits = etat.defis.filter((d) => d.etat === 2).length;
+		const l = series().sort((a, b) => a.niveau - b.niveau || a.nom.localeCompare(b.nom)), total = etat.defis.length, faits = etat.defis.filter((d) => d.etat === 2).length;
+		const groupes = ordre === "niveau" ? [1, 2, 3, 4].map((n) => [t(NIVEAUX[n]), DITS[n], l.filter((s) => s.niveau === n)]) : [...new Set(l.map((s) => s.rayon))].sort((a, b) => a.localeCompare(b)).map((r) => [r, "", l.filter((s) => s.rayon === r)]);
+		const pleins = groupes.filter((g) => g[2].length), ouvertes = l.filter((s) => s.installe && partSerie(s).faits && partSerie(s).part < 1), ici = document.activeElement?.dataset?.choix;
+		if (!pleins.some((g) => g[0] === choisi)) choisi = "";
 		vider(somme, h("span", null, faits), h("span", null, total ? accord(total, "drapeau sur {0}", "drapeaux sur {0}") : t("drapeau pour l'instant")));
 		if (!enTravail() || !haut.firstChild) vider(haut, boutonLot(l, t("Installer tous les CTF")));
-		vider(themes, [TOUS, ...noms].map((n) => h("button", { type: "button", "aria-pressed": n === theme, onclick: () => { theme = n; peindre(); themes.querySelector('[aria-pressed="true"]').focus({ preventScroll: true }); } }, n || t("Tout"), h("small", null, n ? l.filter((s) => s.rayon === n).length : l.length))));
-		const dedans = (s) => (!theme || s.rayon === theme) && (!niveau || s.niveau === niveau), n = l.filter(dedans).length, ici = document.activeElement?.dataset?.niveau;
-		vider(niveaux, [1, 2, 3, 4].map((k) => h("button", { type: "button", "data-niveau": k, "aria-pressed": niveau === k, onclick: () => { niveau = niveau === k ? 0 : k; peindre(); } }, h("span.crans", null, [1, 2, 3, 4].map((x) => h("i", { class: x <= k ? "plein" : null }))), t(NIVEAUX[k]), h("small", null, l.filter((s) => s.niveau === k && (!theme || s.rayon === theme)).length))));
-		if (ici) niveaux.querySelector(`[data-niveau="${ici}"]`)?.focus({ preventScroll: true });
-		vider(rien, theme || niveau ? [n ? accord(n, "{0} série allumée", "{0} séries allumées") : t("Aucune série ici pour l'instant. Tout le reste est éteint."), h("button.touche.fine", { type: "button", onclick: () => { theme = TOUS; niveau = 0; peindre(); } }, t("Tout rallumer"))] : null);
-		vider(grille, l.sort((a, b) => dedans(b) - dedans(a) || a.niveau - b.niveau).map((s, i) => { const c = carteSerie(s, i); c.classList.toggle("tamisee", !dedans(s)); return c; }));
+		vider(ordres, [["niveau", t("Par niveau")], ["theme", t("Par thème")]].map(([cle, nom]) => h("button", { type: "button", "data-choix": cle, "aria-pressed": ordre === cle, onclick: () => { ordre = cle; choisi = ""; peindre(); } }, nom)));
+		vider(choix, [["", "", l], ...pleins].map(([nom, , s]) => h("button", { type: "button", "data-choix": "=" + nom, "aria-pressed": choisi === nom, onclick: () => { choisi = nom; peindre(); } }, nom || t("Tout"), h("small", null, s.length))));
+		vider(rayons, ouvertes.length && !choisi ? etagere(t("À reprendre"), t("Tu les as commencées."), ouvertes) : null, pleins.filter((g) => !choisi || g[0] === choisi).map((g) => etagere(...g)));
+		if (ici !== undefined) scene.querySelector(`[data-choix="${CSS.escape(ici)}"]`)?.focus({ preventScroll: true });
 	}
 	peindre();
-	return { maj: peindre, touche: (e) => suivreFleches(e, [...grille.querySelectorAll("a")], 3) };
+	return { maj: peindre, touche: (e) => suivreFleches(e, [...rayons.querySelectorAll("a")], 3) };
 }
 
 export function suivreFleches(e, l, pas = 1) {

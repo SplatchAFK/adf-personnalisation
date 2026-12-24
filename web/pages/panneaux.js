@@ -1,6 +1,6 @@
 import { h, t, icone, vider, garde, borne, tirer, calme } from "./outils.js";
 import { etat, agir, module, notion, adresseNotion, installe, notionsDe } from "./donnees.js";
-import { envoler, eclat } from "./effets.js";
+import { envoler, eclat, copier } from "./effets.js";
 import { reglages } from "./reglages.js";
 
 const voile = document.getElementById("voile");
@@ -90,7 +90,7 @@ export function concentrer(oui) {
 	liberer();
 }
 
-const LIEUX = { librairie: "#/librairie", modules: "#/librairie", parcours: "#/parcours", defis: "#/ctf", jour: "#/defis", projets: "#/testeur", stats: "#/stats", trophees: "#/trophees" };
+const LIEUX = { librairie: "#/librairie", modules: "#/librairie", parcours: "#/parcours", defis: "#/ctf", jour: "#/defis", projets: "#/testeur", stats: "#/stats", trophees: "#/trophees", epreuves: "#/epreuves", charte: "#/charte", terminal: "#/home" };
 function destination(a) {
 	if (a.aller === "nouveautes") return () => lettre();
 	if (a.aller === "reglages") return () => { fermer(); reglages("demarrage"); };
@@ -195,7 +195,9 @@ function peindreCoin() {
 		bourgeon("aide", "aide", t("Tout au clavier"), aide, 0, "?"),
 		bourgeon("lettre", "lettre", t("La lettre des nouveautés"), lettre, 1),
 		bourgeon("hasard", "hasard", t("Une notion au hasard"), auHasard, 2),
-		etat.suite.id && notion(etat.suite.id) ? bourgeon("suite", "etoile", t("Reprendre où j'en étais"), () => { location.hash = adresseNotion(notion(etat.suite.id)); }, 3) : null
+		etat.suite.id && notion(etat.suite.id) ? bourgeon("suite", "etoile", t("Reprendre où j'en étais"), () => { location.hash = adresseNotion(notion(etat.suite.id)); }, 3) : null,
+		bourgeon("charte", "plume", t("La charte des fous"), () => { location.hash = "#/charte"; }, 4),
+		copier(h("button.bourgeon.contact", { type: "button", "--i": 5, "aria-label": t("Copier le pseudo Discord splatch_afk") }, icone("bulle"), h("span", null, t("Une question ? Discord :"), " ", h("b", null, "splatch_afk")), icone("copier")), "splatch_afk")
 	]);
 	const plus = h("button.plus", { type: "button", "aria-label": t("Actions rapides"), "aria-expanded": false, onclick: () => { const oui = coin.classList.toggle("eclos"); plus.setAttribute("aria-expanded", oui); fleurs.inert = !oui; if (oui) fleurs.lastElementChild.focus({ preventScroll: true }); } }, icone("plus"), neuve ? h("b.badge", null, "1") : null);
 	coin.classList.remove("eclos");

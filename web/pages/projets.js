@@ -5,7 +5,7 @@ import { dechiffrer, eclat, copier, secouer } from "./effets.js";
 import { depeche } from "./panneaux.js";
 import { accueillirDrapeau } from "./porte.js";
 import { terminal } from "./terminal.js";
-import { epreuveNommee, adresseEpreuve, adressePassage, rangCourant, nomEpreuve, compteur, coeurs, bornes, celebrer, boutonAbandon, OUVERT, REUSSI } from "./epreuves.js";
+import { epreuveNommee, adresseEpreuve, adressePassage, rangCourant, nomEpreuve, compteur, coeurs, bornes, celebrer, boutonAbandon, chrono, OUVERT, REUSSI } from "./epreuves.js";
 
 export const adresseProjet = (m) => `#/projet/${m.court}`;
 export const adresseDossier = (chemin) => "#/dossier/" + encodeURIComponent(chemin);
@@ -47,7 +47,7 @@ export const situation = (m) => m.etat === "bientot" ? t("en préparation") : !i
 
 const VERIFIE = [["C", "Il compile avec tous les avertissements, puis cherche les fuites de mémoire et les débordements."], ["Makefile", "S'il y en a un, il s'en sert, dans une copie de ton dossier."], ["Python, JavaScript, shell", "Il vérifie que le programme se lit et se lance."], ["Tes exemples", "Il donne chaque entrée à ton programme et compare la réponse."]];
 
-function etabli(scene, { cle, valeur, nom, parent, retour, fiche, passage }) {
+function etabli(scene, { cle, valeur, nom, parent, retour, fiche, passage, defi }) {
 	const id = cle === "id" ? valeur : "libre", quoi = { [cle]: valeur };
 	let vu = null, suivi = 0, ferme = false, marque = fiche ? fiche().fait : false;
 	const titre = h("h1", null, nom), etiquette = h("p.etat-projet"), sujet = h("section.plaque.sujet", { tabindex: 0, "aria-label": t("Le sujet") });
@@ -56,12 +56,17 @@ function etabli(scene, { cle, valeur, nom, parent, retour, fiche, passage }) {
 	const depasse = () => passage && (passage().etat !== OUVERT || passage().parties[rangCourant(passage())]?.id !== valeur);
 	const questionne = passage && passage().parties.find((p) => p.id === valeur).genre === "question";
 	const actions = h(".actions"), resultats = h("section.plaque.resultats", { "aria-live": "polite", "aria-label": t("Les résultats") }), aides = h(".aides"), place = h(".place-terme"), ailleurs = h(".aides.ailleurs");
-	scene.append(h(".projet", null, h("header", null, h("a.retour", { href: "#/" + parent }, icone("gauche"), retour), titre, etiquette, passage ? h(".place-chrono") : null), sujet, h(".atelier-projet", null, actions, resultats, place, aides, ailleurs)));
+	scene.append(h(".projet", null, h("header", null, h("a.retour", { href: "#/" + parent }, icone("gauche"), retour), titre, etiquette, passage || defi ? h(".place-chrono") : null), sujet, h(".atelier-projet", null, actions, resultats, place, aides, ailleurs)));
 	dechiffrer(titre, nom);
 
 	function minuter() {
 		horloge?.arreter();
 		horloge = passage && passage().etat === OUVERT ? compteur(passage(), async () => { await relire(); if (!ferme) quitter(); }) : null;
+		if (defi) {
+			const d = defi();
+			horloge = d.reste ? compteur({ ...d, etat: OUVERT }, async () => { depeche({ genre: "info", texte: t("Le temps est passé. Continue quand même : ton défi compte toujours.") }); await relire(); if (!ferme) minuter(); }) : null;
+			vider(scene.querySelector(".place-chrono"), horloge ? horloge.b : null);
+		}
 		if (passage) vider(scene.querySelector(".place-chrono"), bornes(passage()), coeurs(passage()), horloge ? horloge.b : null, boutonAbandon(passage()));
 	}
 
@@ -69,7 +74,7 @@ function etabli(scene, { cle, valeur, nom, parent, retour, fiche, passage }) {
 		const j = etat.juge, f = fiche ? fiche() : null;
 		vider(etiquette, f ? [f.texte, h("small", null, f.detail)] : h("small", null, valeur));
 		etiquette.classList.toggle("reussi", !!f && f.fait);
-		if (!vu.commence) { vider(actions, h("button.touche.or.grande", { type: "button", onclick: commencer }, t("Commencer"), icone("droite")), h("p", null, vu.casse ? t("Je mets le programme cassé dans un dossier, sur ton ordinateur. À toi de trouver le bug.") : vu.drapeau ? t("Je prépare les fichiers dans un dossier, sur ton ordinateur.") : t("Je prépare un dossier sur ton ordinateur, avec ton sujet et des exemples."))); return; }
+		if (!vu.commence) { vider(actions, h("button.touche.or.grande", { type: "button", onclick: () => commencer() }, t("Commencer"), icone("droite")), defi && !defi().montre ? h("button.touche.montre", { type: "button", onclick: () => commencer(true) }, icone("sablier"), t("Contre la montre, {0} min", defi().minutes)) : null, h("p", null, vu.casse ? t("Je mets le programme cassé dans un dossier, sur ton ordinateur. À toi de trouver le bug.") : vu.drapeau ? t("Je prépare les fichiers dans un dossier, sur ton ordinateur.") : t("Je prépare un dossier sur ton ordinateur, avec ton sujet et des exemples."))); return; }
 		const commande = `cd "${vu.dossier}"`, ligne = copier(h("button.commande", { type: "button", "aria-label": t("Copier la commande") }, h("code", null, commande), icone("copier")), commande);
 		const neuf = vu.casse || vu.drapeau ? h("button.touche.fine", { type: "button", onclick: refaire }, t("Remettre les fichiers du début")) : null;
 		if (vu.drapeau) {
@@ -104,10 +109,11 @@ function etabli(scene, { cle, valeur, nom, parent, retour, fiche, passage }) {
 		return true;
 	}
 
-	async function commencer() {
-		const r = await api("commencer", quoi);
+	async function commencer(montre) {
+		const r = await api("commencer", montre ? { ...quoi, montre: 1 } : quoi);
 		if (!r.bien) { depeche({ genre: "alerte", texte: r.message || t("Je n'arrive pas à préparer le dossier du projet.") }); return; }
 		await relire();
+		if (defi) minuter();
 		await lire();
 		actions.querySelector("input, .touche")?.focus({ preventScroll: true });
 	}
@@ -149,6 +155,7 @@ function etabli(scene, { cle, valeur, nom, parent, retour, fiche, passage }) {
 	}
 
 	function gagner() {
+		if (defi) minuter();
 		eclat(etiquette, null, 40);
 		eclat(vu.drapeau ? actions : resultats, "#86c98c", 40);
 		if (!marque) depeche({ genre: "bien", texte: id.startsWith("jour-") ? t("Défi du jour réussi.") : t("Projet validé.") });
@@ -214,7 +221,7 @@ export function ouvrir(scene, [quoi, numero], vue) {
 	}
 	if (vue === "jour") {
 		const trouver = () => etat.jours.find((d) => d.id === quoi), d = trouver();
-		if (d) return etabli(scene, { cle: "id", valeur: d.id, nom: d.titre, parent: "defis", retour: t("Défis"), fiche: () => { const x = trouver() || d; return { fait: x.etat === 2, texte: x.etat === 2 ? t("réussi") : x.nom, detail: x.etat === 2 ? accord(x.essais, "{0} essai", "{0} essais") : x.raison }; } });
+		if (d) return etabli(scene, { cle: "id", valeur: d.id, nom: d.titre, parent: "defis", retour: t("Défis"), defi: () => trouver() || d, fiche: () => { const x = trouver() || d; return { fait: x.etat === 2, texte: x.etat === 2 ? x.temps ? t("réussi en {0}", chrono(x.temps)) : t("réussi") : x.nom, detail: x.etat === 2 ? accord(x.essais, "{0} essai", "{0} essais") : x.raison }; } });
 	}
 	if (vue === "projet") {
 		const trouver = () => projets().find((x) => x.court === quoi || x.id === quoi), m = trouver();

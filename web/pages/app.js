@@ -16,6 +16,7 @@ import * as trophees from "./trophees.js";
 import * as styles from "./styles.js";
 import * as home from "./home.js";
 import * as epreuves from "./epreuves.js";
+import * as charte from "./charte.js";
 import { styler } from "./style.js";
 import * as panneaux from "./panneaux.js";
 import { reglages } from "./reglages.js";
@@ -23,7 +24,7 @@ import { guide, enGuide } from "./guide.js";
 
 const scene = document.getElementById("scene");
 const barre = document.getElementById("barre"), sous = document.getElementById("sous");
-const VUES = { "": accueil, librairie, ciel, cartes, parcours, defis: jours, ctf, defi: crypte, testeur, projet: projets, jour: projets, dossier: projets, epreuve: projets, epreuves, stats, trophees, styles, home };
+const VUES = { "": accueil, librairie, ciel, cartes, parcours, defis: jours, ctf, defi: crypte, testeur, projet: projets, jour: projets, dossier: projets, epreuve: projets, epreuves, stats, trophees, styles, home, charte };
 const ONGLETS = [["", "planete", "Planète"], ["librairie", "livres", "Librairie"], ["defis", "drapeau", "Défis"], ["trophees", "trophee", "Trophées"], ["parcours", "etoile", "Mon parcours"]];
 const SOUS = {
 	defis: [["defis", "plume", "Aujourd'hui"], ["ctf", "drapeau", "CTF"], ["epreuves", "sablier", "Épreuves"], ["testeur", "marteau", "Le Testeur"], ["home", "maison", "Home des fous"]],

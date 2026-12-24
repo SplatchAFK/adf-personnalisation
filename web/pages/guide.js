@@ -6,6 +6,7 @@ import { eclat } from "./effets.js";
 import { teintes, explication } from "./reglages.js";
 import { disque, mo } from "./disque.js";
 import { fermer as ranger, liberer } from "./panneaux.js";
+import { lireCharte, regles, signature, signer } from "./charte.js";
 
 const AUTRES = ["barre", "scene", "coin", "reperes", "voile"];
 let boite = null;
@@ -13,10 +14,10 @@ export const enGuide = () => !!boite;
 
 export async function guide(premier = false) {
 	if (boite) return;
-	const { questions = [] } = await api("quiz");
+	const [{ questions = [] }, lue] = await Promise.all([api("quiz"), lireCharte()]);
 	const reponses = new Map(), chemin = [];
 	const fond = h(".guide", { role: "dialog", "aria-modal": "true", "aria-label": t("Le guide du début") }), carte = h("section.guide-carte.plaque"), points = h("ol.guide-points"), tete = h("canvas.titre", { "aria-hidden": "true" });
-	let etape = premier && etat.reglages.interface === 1 ? 2 : 0, ici = questions[0]?.id || "", arreter = () => {}, peintres = [], bloque = false;
+	let etape = 0, ici = questions[0]?.id || "", arreter = () => {}, peintres = [], bloque = false;
 	ranger();
 	boite = fond;
 	AUTRES.forEach((id) => { document.getElementById(id).inert = true; });
@@ -42,7 +43,7 @@ export async function guide(premier = false) {
 		fermer();
 	};
 	const repeindre = () => peintres.forEach((f) => f());
-	const refaire = () => montrer(0);
+	const refaire = async () => { Object.assign(lue, await lireCharte()); montrer(0); };
 
 	const cartes = (liste, actuel, poser) => {
 		const zone = h(".guide-choix", { role: "radiogroup" });
@@ -67,6 +68,20 @@ export async function guide(premier = false) {
 		h("p", null, t("Quand tu écris adf dans ton terminal. Tu pourras changer dans les réglages.")),
 		cartes([["web", "planete", t("Dans le navigateur"), t("Cette page s'ouvre toute seule.")], ["terminal", "clavier", t("Dans le terminal"), t("Tout au clavier. « adf web » ouvre cette page.")]], () => etat.reglages.interface === 1 ? "web" : "terminal", async (v) => { await agir("reglage", { cle: "interface", valeur: v }); avancer(); }),
 		pied(avancer)];
+
+	const pageCharte = () => {
+		const signee = !!etat.reglages.charte, place = h(".guide-charte", null, signee ? [signature().feuille] : [h("p", null, lue.debut), regles(lue.regles)]);
+		const suite = pied(async (e) => {
+			if (signee) { avancer(); return; }
+			const bas = e.currentTarget.closest("footer");
+			bas.inert = bloque = true;
+			const bon = await signer(place);
+			await attendre(700);
+			bloque = false;
+			bon ? avancer() : montrer(0);
+		}, signee ? t("Continuer") : t("Je signe"));
+		return [h("h2", null, t("La charte des fous")), place, suite];
+	};
 
 	const pageCouleurs = () => [h("h2", null, t("Choisis tes couleurs")), teintes(peintres), pied(avancer)];
 
@@ -124,15 +139,23 @@ export async function guide(premier = false) {
 			};
 			suivre();
 		};
-		return [h("h2", null, t("Ton premier module")), h("p", null, t("D'après tes réponses. Il s'installe tout de suite, et tu peux le retirer quand tu veux.")),
+		return [h("h2", null, t("Ton premier module")), h("ol.guide-chemin", { "aria-label": t("Comment ça marche ?") }, [["livres", t("Tu lis"), t("les meilleurs liens d'une notion")], ["drapeau", t("Tu essaies"), t("avec un défi ou un projet")], ["sablier", t("Tu valides"), t("avec une épreuve, pour de vrai")]].map(([dessin, un, deux]) => h("li", null, icone(dessin), h("span", null, h("b", null, un), h("small", null, deux))))), h("p", null, t("D'après tes réponses. Il s'installe tout de suite, et tu peux le retirer quand tu veux.")),
 			h(".guide-modules", null, prets.map((m) => h("button.guide-module", { type: "button", "--c": m.couleur || "var(--accent)", onclick: (e) => prendre(m, e) }, h("i.niveau"), h("b", null, m.nom), h("p", null, m.description), h("small", null, installe(m) ? t("installé") : [m.niveau ? t(NIVEAUX[m.niveau]) : "", mo(m.taille)].filter(Boolean).join(" · "))))),
 			h("p.guide-erreur", { role: "alert" }),
 			suite.length ? h("p.guide-bientot", null, t("Bientôt, pour toi :"), " ", suite.map((m) => m.nom).join(", ")) : null,
 			h("footer", null, h("button.touche.fine", { type: "button", "data-retour": "", onclick: () => reculer() }, icone("gauche"), t("Retour")), h("button.touche.or", { type: "button", "data-suite": "", onclick: () => finir("#/librairie") }, t("Voir toute la librairie"), icone("livres")))];
 	};
 
-	const ETAPES = [pageLangue, pageLieu, pageCouleurs, ...(questions.length ? [pageQuestions] : []), pageDonnees, pageModule];
-	const NOMS = () => [t("Langue"), t("Ouverture"), t("Couleurs"), ...(questions.length ? [t("Toi")] : []), t("Données"), t("Module")];
+	const PAGES = [
+		[pageLangue, "accueil", () => t("Langue")],
+		premier && etat.reglages.interface === 1 ? null : [pageLieu, "petit", () => t("Ouverture")],
+		lue.bien ? [pageCharte, "horizon", () => t("Charte")] : null,
+		[pageCouleurs, "accueil", () => t("Couleurs")],
+		questions.length ? [pageQuestions, "petit", () => t("Toi")] : null,
+		[pageDonnees, "horizon", () => t("Données")],
+		[pageModule, "accueil", () => t("Module")]
+	].filter(Boolean);
+	const ETAPES = PAGES.map((p) => p[0]), NOMS = () => PAGES.map((p) => p[2]());
 
 	function montrer(sens) {
 		peintres = [];
@@ -142,7 +165,7 @@ export async function guide(premier = false) {
 		vider(points, NOMS().map((nom, i) => h("li", { class: i < etape ? "passee" : null, "aria-current": i === etape ? "step" : null }, h("i"), nom)));
 		if (sens && !calme()) carte.animate([{ opacity: 0, transform: `translateX(${sens * 34}px)` }, { opacity: 1, transform: "none" }], { duration: 300, easing: "cubic-bezier(.2,.8,.2,1)" });
 		(carte.querySelector('[aria-checked="true"]') || carte.querySelector(".guide-reponses button, .guide-module, [data-suite]"))?.focus({ preventScroll: true });
-		monde.aller(["accueil", "petit", "accueil", "petit", "horizon", "accueil"][etape] || "petit", 1.6);
+		monde.aller(PAGES[etape][1], 1.6);
 	}
 
 	function touche(e) {
