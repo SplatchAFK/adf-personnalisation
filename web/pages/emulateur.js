@@ -43,8 +43,8 @@ export class Emulateur {
 		this.colle = this.tient = false;
 		this.souris = 0;
 		this.sourisFine = false;
-		this.jeux = ["B", "B"];
-		this.jeu = 0;
+		this.tables = ["B", "B"];
+		this.table = 0;
 		this.etat = "texte";
 		this.suite = "";
 		this.dernier = " ";
@@ -64,7 +64,7 @@ export class Emulateur {
 		if (n === 0x1b) { this.etat = "echappe"; this.suite = ""; return; }
 		if (n < 0x20 || n === 0x7f) { this.controle(n); return; }
 		if (n >= 0x80 && n < 0xa0) return;
-		this.poser(this.jeux[this.jeu] === "0" && LIGNES[c] ? LIGNES[c] : c, n);
+		this.poser(this.tables[this.table] === "0" && LIGNES[c] ? LIGNES[c] : c, n);
 	}
 
 	controle(n) {
@@ -73,8 +73,8 @@ export class Emulateur {
 		else if (n === 9) this.tabuler(1);
 		else if (n === 10 || n === 11 || n === 12) this.descendre();
 		else if (n === 13) { this.x = 0; this.attend = false; }
-		else if (n === 14) this.jeu = 1;
-		else if (n === 15) this.jeu = 0;
+		else if (n === 14) this.table = 1;
+		else if (n === 15) this.table = 0;
 	}
 
 	tabuler(n) {
@@ -138,7 +138,7 @@ export class Emulateur {
 		if (c === "[") { this.etat = "sequence"; this.suite = ""; }
 		else if (c === "]") { this.etat = "ordre"; this.suite = ""; }
 		else if (c === "P" || c === "X" || c === "^" || c === "_") { this.etat = "avale"; this.suite = ""; }
-		else if (c === "(" || c === ")") { this.etat = "jeuDe"; this.suite = c; }
+		else if (c === "(" || c === ")") { this.etat = "tableDe"; this.suite = c; }
 		else if (c === "*" || c === "+" || c === "#" || c === "%" || c === " ") this.etat = "saute";
 		else if (c === "7") this.garder();
 		else if (c === "8") this.rendre();
@@ -153,7 +153,7 @@ export class Emulateur {
 	}
 
 	saute() { this.etat = "texte"; }
-	jeuDe(c) { this.jeux[this.suite === ")" ? 1 : 0] = c; this.etat = "texte"; }
+	tableDe(c) { this.tables[this.suite === ")" ? 1 : 0] = c; this.etat = "texte"; }
 	poserTabs() { this.tabs ||= new Set(Array.from({ length: 80 }, (_, i) => i * 8)); }
 
 	avale(c, n) {
@@ -247,14 +247,14 @@ export class Emulateur {
 		else { for (let y = 0; y < this.y; y++) this.blanchir(y, 0, this.large); this.blanchir(this.y, 0, this.x + 1); }
 	}
 
-	garder() { this.garde = { x: this.x, y: this.y, s: this.s, jeux: [...this.jeux], jeu: this.jeu, origine: this.origine, attend: this.attend }; }
+	garder() { this.garde = { x: this.x, y: this.y, s: this.s, tables: [...this.tables], table: this.table, origine: this.origine, attend: this.attend }; }
 	rendre() {
-		const g = this.garde || { x: 0, y: 0, s: NU, jeux: ["B", "B"], jeu: 0, origine: false, attend: false };
-		Object.assign(this, g, { jeux: [...g.jeux], x: Math.min(g.x, this.large - 1), y: Math.min(g.y, this.haut - 1) });
+		const g = this.garde || { x: 0, y: 0, s: NU, tables: ["B", "B"], table: 0, origine: false, attend: false };
+		Object.assign(this, g, { tables: [...g.tables], x: Math.min(g.x, this.large - 1), y: Math.min(g.y, this.haut - 1) });
 	}
 
 	adoucir() {
-		Object.assign(this, { montre: true, insere: false, origine: false, fleches: false, pave: false, replie: true, s: NU, debut: 0, fin: this.haut - 1, jeux: ["B", "B"], jeu: 0, garde: null });
+		Object.assign(this, { montre: true, insere: false, origine: false, fleches: false, pave: false, replie: true, s: NU, debut: 0, fin: this.haut - 1, tables: ["B", "B"], table: 0, garde: null });
 	}
 
 	mode(m, oui) {

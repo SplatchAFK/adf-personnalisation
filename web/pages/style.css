@@ -1531,7 +1531,7 @@ body:not([data-vue="accueil"]) .marque small { display: none; }
 .relief-parcours { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: center; gap: 20px 44px; padding: 24px clamp(18px, 3vw, 34px); background: var(--plaque); box-shadow: 0 0 0 3px var(--bord); }
 .etages-parcours { display: grid; justify-items: center; gap: 6px; }
 .etages-parcours > a, .etages-parcours > div { display: flex; justify-content: center; align-items: center; gap: clamp(4px, 1.2vw, 18px); height: 58px; background: color-mix(in srgb, var(--n) 15%, var(--panneau)); clip-path: polygon(26px 0, calc(100% - 26px) 0, 100% 100%, 0 100%); }
-.etages-parcours .croquis { width: 46px; opacity: .42; --t: var(--doux); }
+.etages-parcours .croquis { width: 46px; opacity: .4; --t: var(--doux); }
 .etages-parcours a:is(.reussie) .croquis { opacity: 1; --t: var(--n); }
 .etages-parcours a:hover .croquis, .etages-parcours a:focus-visible .croquis { opacity: 1; transform: translateY(-3px); }
 .etages-parcours > a.pic { width: 26%; height: 66px; --n: var(--accent); clip-path: polygon(50% 0, 100% 100%, 0 100%); align-items: flex-end; }
@@ -1599,7 +1599,7 @@ body:not([data-vue="accueil"]) .marque small { display: none; }
 .etagere > header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding-bottom: 10px; box-shadow: 0 3px 0 -1px var(--bord); }
 .etagere > header h2 { display: flex; align-items: center; gap: 12px; }
 .etagere > header p { color: var(--doux); font-size: .96rem; }
-.etagere > header small { margin-left: auto; font: 700 .86rem/1 var(--titre); color: var(--accent); }
+.etagere > header small { margin-left: auto; padding: 7px 10px; background: var(--fond); font: 700 .86rem/1 var(--titre); color: var(--accent); }
 .etageres { display: grid; gap: 38px; }
 
 .regler { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px 22px; padding: 14px 18px; }
@@ -1633,3 +1633,4 @@ body:not([data-vue="accueil"]) .marque small { display: none; }
 .guide-chemin b, .guide-chemin small { display: block; }
 .guide-chemin small { color: var(--doux); font-size: .88rem; line-height: 1.3; }
 @media (max-width: 760px) { .guide-chemin { grid-template-columns: 1fr; } .guide-chemin li + li::before { display: none; } }
+.hub > header .repare { padding: 8px 12px; background: var(--fond); }
