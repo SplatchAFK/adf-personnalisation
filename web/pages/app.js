@@ -25,9 +25,9 @@ import { guide, enGuide } from "./guide.js";
 const scene = document.getElementById("scene");
 const barre = document.getElementById("barre"), sous = document.getElementById("sous");
 const VUES = { "": accueil, librairie, ciel, cartes, parcours, defis: jours, ctf, defi: crypte, testeur, projet: projets, jour: projets, dossier: projets, epreuve: projets, epreuves, stats, trophees, styles, home, charte };
-const ONGLETS = [["", "planete", "Planète"], ["librairie", "livres", "Librairie"], ["defis", "drapeau", "Défis"], ["trophees", "trophee", "Trophées"], ["parcours", "etoile", "Mon parcours"]];
+const ONGLETS = [["", "planete", "Planète"], ["librairie", "livres", "Librairie"], ["defis", "drapeau", "Défis"], ["epreuves", "sablier", "Épreuves"], ["trophees", "trophee", "Trophées"], ["parcours", "etoile", "Mon parcours"]];
 const SOUS = {
-	defis: [["defis", "plume", "Aujourd'hui"], ["ctf", "drapeau", "CTF"], ["epreuves", "sablier", "Épreuves"], ["testeur", "marteau", "Le Testeur"], ["home", "maison", "Home des fous"]],
+	defis: [["defis", "plume", "Aujourd'hui"], ["ctf", "drapeau", "CTF"], ["testeur", "marteau", "Le Testeur"], ["home", "maison", "Home des fous"]],
 	parcours: [["parcours", "etoile", "Où j'en suis"], ["stats", "courbe", "Mes stats"]]
 };
 let lance = false, courante = null, nomCourant = null, tour = 0, glisse, cloche, liens = [];
@@ -37,7 +37,7 @@ const lire = () => {
 	return [nom in VUES ? nom : "", args.filter((a) => a !== "")];
 };
 
-const PARENTS = { home: "defis", epreuves: "defis", epreuve: "epreuves", styles: "", ctf: "defis", testeur: "defis", stats: "parcours", defi: "ctf", jour: "defis", projet: "testeur", dossier: "testeur", cartes: "parcours", ciel: "parcours" };
+const PARENTS = { home: "defis", epreuve: "epreuves", styles: "", ctf: "defis", testeur: "defis", stats: "parcours", defi: "ctf", jour: "defis", projet: "testeur", dossier: "testeur", cartes: "parcours", ciel: "parcours" };
 const onglet = (nom) => { while (nom in PARENTS) nom = PARENTS[nom]; return nom; };
 const sousOnglet = (nom, liste) => { while (nom && !liste.some(([n]) => n === nom)) nom = PARENTS[nom]; return nom; };
 
@@ -157,7 +157,7 @@ addEventListener("keydown", (e) => {
 	}
 	if (ecrit || panneaux.ouvert()) return;
 	if (courante && courante.touche && courante.touche(e)) { e.preventDefault(); return; }
-	const rang = "12345".indexOf(e.key);
+	const rang = "123456".indexOf(e.key);
 	if (rang >= 0) location.hash = "#/" + ONGLETS[rang][0];
 	else if (e.key === "/") { e.preventDefault(); panneaux.recherche(); }
 	else if (e.key === "?") panneaux.aide();

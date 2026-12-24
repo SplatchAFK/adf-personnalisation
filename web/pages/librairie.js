@@ -7,6 +7,7 @@ import { reglages } from "./reglages.js";
 import { disque, mo } from "./disque.js";
 import { aPrendre, boutonLot, enTravail } from "./installation.js";
 import { adresseSerie, partSerie } from "./series.js";
+import { epreuves, adresseEpreuve } from "./epreuves.js";
 
 const ETAPES = ["Téléchargement", "Vérification", "Rangement"];
 const SECTIONS = [["module", "Modules"], ["projet", "Projets"], ["ctf", "CTF"]];
@@ -14,6 +15,7 @@ const ADRESSES = { modules: "module", projets: "projet", ctf: "ctf" };
 const ETATS = [["installe", "Installés"], ["pret", "À installer"], ["bientot", "En préparation"], ["coeur", "Favoris"]];
 const TRIS = [["conseil", "Conseillés"], ["nom", "Par nom"], ["niveau", "Par niveau"], ["duree", "Par durée"], ["taille", "Par taille"]];
 const VUS = 5;
+let enLivres = garde.lire("rayonnage") !== "liste";
 let section = "module";
 const derniers = { module: "", projet: "", ctf: "" };
 const filtre = { etat: "tout", niveau: 0, tri: "conseil" };
@@ -40,11 +42,12 @@ export function ouvrir(scene, [voulu]) {
 	const fiche = h("section.fiche", { "aria-live": "polite" });
 	const phrase = h("p.allumes", { "aria-live": "polite" }), lots = h(".lots");
 	const sections = h(".sections", { role: "group", "aria-label": t("Sections") });
+	const rangement = h("button.ordre.rangement", { type: "button", onclick: () => { enLivres = !enLivres; garde.ecrire("rayonnage", enLivres ? "livres" : "liste"); range = ""; tout(true); } });
 	const barre = h(".filtres", { role: "group", "aria-label": t("Trier la librairie") });
 	const cadran = h("canvas", { "aria-hidden": "true" }), place = h("span");
 	const jauge = h("button.place", { type: "button", "aria-expanded": "false", onclick: () => ouvrirDisque() }, cadran, place, h("i.rond-info", null, icone("info")));
 	const panneau = h("section.plaque.disque", { hidden: true, "aria-label": t("Place utilisée") });
-	const racine = h(".librairie", null, h("header", null, h("h1", null, t("La librairie des fous")), sections, jauge, panneau), barre, h(".sous-filtres", null, phrase, lots), domaines, plan, fiche);
+	const racine = h(".librairie", null, h("header", null, h("h1", null, t("La librairie des fous")), sections, rangement, jauge, panneau), barre, h(".sous-filtres", null, phrase, lots), domaines, plan, fiche);
 	monde.poser("petit");
 	scene.append(racine);
 
@@ -80,10 +83,19 @@ export function ouvrir(scene, [voulu]) {
 	}
 
 	function peindreDomaines() {
+		const autre = enLivres ? t("Voir en liste") : t("Voir en livres");
+		rangement.setAttribute("aria-label", autre);
+		rangement.dataset.bulle = autre;
+		vider(rangement, icone(enLivres ? "liste" : "livres"));
 		vider(sections, SECTIONS.map(([cle, nom]) => h("button", { type: "button", "aria-pressed": cle === section, onclick: () => changer(cle) }, t(nom), h("small", null, etat.modules.filter((m) => m.genre !== "interface" && sectionDe(m) === cle).length))));
 		const l = tous(), noms = [...new Set(l.map((m) => m.domaine))];
 		domaines.hidden = noms.length < 2;
 		vider(domaines, noms.map((d) => { const la = l.filter((m) => m.domaine === d), n = la.filter(passe).length; return h("button", { type: "button", class: n ? null : "vide", onclick: () => plan.querySelector(`[data-domaine="${CSS.escape(d)}"]`)?.scrollIntoView({ block: "start", behavior: calme() ? "auto" : "smooth" }) }, d, h("small", null, n)); }));
+	}
+
+	function versEpreuve(d) {
+		const l = section === "module" ? epreuves().filter((e) => e.domaine === d) : [], e = l.find((x) => !x.reussie) || l[0];
+		return e ? h("a.touche.fine", { href: adresseEpreuve(e) }, icone("sablier"), t("Passer l'épreuve")) : null;
 	}
 
 	function peindrePlan(neuf) {
@@ -96,13 +108,14 @@ export function ouvrir(scene, [voulu]) {
 		range = cle;
 		const haut = scene.scrollTop;
 		plan.classList.toggle("tamise", !libre());
+		plan.classList.toggle("en-livres", enLivres);
 		let rang = 0;
 		vider(plan, [...new Set(tous().map((m) => m.domaine))].map((d) => {
 			const ici = l.filter((m) => m.domaine === d), rayons = [...new Set(tous().filter((m) => m.domaine === d).map((m) => m.rayon))];
 			return h("section.domaine", { "data-domaine": d },
-				h("header", null, h("h2", null, d), h("small", null, t("{0} sur {1} installés", ici.filter(present).length, ici.length)), aPrendre(ici).length ? boutonLot(ici, t("Tout installer"), " fine") : null),
+				h("header", null, h("h2", null, d), h("small", null, t("{0} sur {1} installés", ici.filter(present).length, ici.length)), h(".domaine-actions", null, versEpreuve(d), aPrendre(ici).length ? boutonLot(ici, t("Tout installer"), " fine") : null)),
 				h(".rayons", null, rayons.map((r) => h(".rayon", { class: "rayon" + (ici.filter((m) => m.rayon === r).length > 9 ? " large" : "") }, r && r !== d ? h("h3", null, r) : null, h("ul", null, ici.filter((m) => m.rayon === r).map((m) => {
-					const b = h("button.volume", { type: "button", role: "option", "data-id": m.id, "data-etat": m.etat, class: "volume" + (passe(m) ? " allume" : ""), "--c": m.couleur || "var(--choisi)", "--i": Math.min(rang++, 40), "aria-label": `${m.nom}, ${m.niveau ? t(NIVEAUX[m.niveau]) + ", " : ""}${etatDe(m)}`, onclick: () => choisir(m), onfocus: () => { if (m.id !== choisi.id) choisir(m); } },
+					const b = h("button.volume", { type: "button", role: "option", "data-id": m.id, "data-bulle": enLivres ? m.nom : null, "data-reliure": graine(m.id) % 4, "--ht": 87 + (graine(m.id) % 14) + "%", "data-etat": m.etat, class: "volume" + (passe(m) ? " allume" : ""), "--c": m.couleur || "var(--choisi)", "--i": Math.min(rang++, 40), "aria-label": `${m.nom}, ${m.niveau ? t(NIVEAUX[m.niveau]) + ", " : ""}${etatDe(m)}`, onclick: () => choisir(m), onfocus: () => { if (m.id !== choisi.id) choisir(m); } },
 						h("i.tranche", { "data-reliure": graine(m.id) % 4 }), h("span", null, m.nom), m.favori ? h("i.aime", null, icone("coeur")) : null, m.niveau ? h("span.crans", null, [1, 2, 3, 4].map((k) => h("i", { class: k <= m.niveau ? "plein" : null }))) : null, h("i.marque-page", null, present(m) ? icone("coche") : m.etat === "pret" ? icone("plus") : null));
 					marquer(b, m);
 					return h("li", null, b);
