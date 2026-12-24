@@ -15,6 +15,7 @@ import * as stats from "./stats.js";
 import * as trophees from "./trophees.js";
 import * as styles from "./styles.js";
 import * as home from "./home.js";
+import * as epreuves from "./epreuves.js";
 import { styler } from "./style.js";
 import * as panneaux from "./panneaux.js";
 import { reglages } from "./reglages.js";
@@ -22,10 +23,10 @@ import { guide, enGuide } from "./guide.js";
 
 const scene = document.getElementById("scene");
 const barre = document.getElementById("barre"), sous = document.getElementById("sous");
-const VUES = { "": accueil, librairie, ciel, cartes, parcours, defis: jours, ctf, defi: crypte, testeur, projet: projets, jour: projets, dossier: projets, stats, trophees, styles, home };
+const VUES = { "": accueil, librairie, ciel, cartes, parcours, defis: jours, ctf, defi: crypte, testeur, projet: projets, jour: projets, dossier: projets, epreuve: projets, epreuves, stats, trophees, styles, home };
 const ONGLETS = [["", "planete", "Planète"], ["librairie", "livres", "Librairie"], ["defis", "drapeau", "Défis"], ["trophees", "trophee", "Trophées"], ["parcours", "etoile", "Mon parcours"]];
 const SOUS = {
-	defis: [["defis", "plume", "Aujourd'hui"], ["ctf", "drapeau", "CTF"], ["testeur", "marteau", "Le Testeur"], ["home", "maison", "Home des fous"]],
+	defis: [["defis", "plume", "Aujourd'hui"], ["ctf", "drapeau", "CTF"], ["epreuves", "sablier", "Épreuves"], ["testeur", "marteau", "Le Testeur"], ["home", "maison", "Home des fous"]],
 	parcours: [["parcours", "etoile", "Où j'en suis"], ["stats", "courbe", "Mes stats"]]
 };
 let lance = false, courante = null, nomCourant = null, tour = 0, glisse, cloche, liens = [];
@@ -35,7 +36,7 @@ const lire = () => {
 	return [nom in VUES ? nom : "", args.filter((a) => a !== "")];
 };
 
-const PARENTS = { home: "defis", styles: "", ctf: "defis", testeur: "defis", stats: "parcours", defi: "ctf", jour: "defis", projet: "testeur", dossier: "testeur", cartes: "parcours", ciel: "parcours" };
+const PARENTS = { home: "defis", epreuves: "defis", epreuve: "epreuves", styles: "", ctf: "defis", testeur: "defis", stats: "parcours", defi: "ctf", jour: "defis", projet: "testeur", dossier: "testeur", cartes: "parcours", ciel: "parcours" };
 const onglet = (nom) => { while (nom in PARENTS) nom = PARENTS[nom]; return nom; };
 const sousOnglet = (nom, liste) => { while (nom && !liste.some(([n]) => n === nom)) nom = PARENTS[nom]; return nom; };
 
@@ -122,7 +123,7 @@ export async function aller() {
 	placerGlisse();
 	peindreSous();
 	courante = VUES[nom].ouvrir(scene, args, nom);
-	panneaux.concentrer(["defi", "cartes", "jour"].includes(nom));
+	panneaux.concentrer(["defi", "cartes", "jour", "epreuve"].includes(nom));
 	const titre = scene.querySelector("h1");
 	document.title = titre && nom ? `${titre.getAttribute("aria-label") || titre.textContent} · Atlas des fous` : "Atlas des fous";
 	if (moi > 1) scene.focus({ preventScroll: true });

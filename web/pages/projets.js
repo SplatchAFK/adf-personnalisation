@@ -4,6 +4,8 @@ import { monde } from "./monde.js";
 import { dechiffrer, eclat, copier, secouer } from "./effets.js";
 import { depeche } from "./panneaux.js";
 import { accueillirDrapeau } from "./porte.js";
+import { terminal } from "./terminal.js";
+import { epreuveNommee, adresseEpreuve, adressePassage, rangCourant, nomEpreuve, compteur, coeurs, bornes, celebrer, boutonAbandon, OUVERT, REUSSI } from "./epreuves.js";
 
 export const adresseProjet = (m) => `#/projet/${m.court}`;
 export const adresseDossier = (chemin) => "#/dossier/" + encodeURIComponent(chemin);
@@ -45,14 +47,23 @@ export const situation = (m) => m.etat === "bientot" ? t("en préparation") : !i
 
 const VERIFIE = [["C", "Il compile avec tous les avertissements, puis cherche les fuites de mémoire et les débordements."], ["Makefile", "S'il y en a un, il s'en sert, dans une copie de ton dossier."], ["Python, JavaScript, shell", "Il vérifie que le programme se lit et se lance."], ["Tes exemples", "Il donne chaque entrée à ton programme et compare la réponse."]];
 
-function etabli(scene, { cle, valeur, nom, parent, retour, fiche }) {
+function etabli(scene, { cle, valeur, nom, parent, retour, fiche, passage }) {
 	const id = cle === "id" ? valeur : "libre", quoi = { [cle]: valeur };
 	let vu = null, suivi = 0, ferme = false, marque = fiche ? fiche().fait : false;
 	const titre = h("h1", null, nom), etiquette = h("p.etat-projet"), sujet = h("section.plaque.sujet", { tabindex: 0, "aria-label": t("Le sujet") });
-	let rate = "", refus = "";
-	const actions = h(".actions"), resultats = h("section.plaque.resultats", { "aria-live": "polite", "aria-label": t("Les résultats") }), aides = h(".aides"), ailleurs = h(".aides.ailleurs");
-	scene.append(h(".projet", null, h("header", null, h("a.retour", { href: "#/" + parent }, icone("gauche"), retour), titre, etiquette), sujet, h(".atelier-projet", null, actions, resultats, aides, ailleurs)));
+	let rate = "", refus = "", horloge = null, ecran = null;
+	const quitter = () => { ferme = true; if (passage().etat === REUSSI) celebrer(passage().id); location.hash = passage().etat === OUVERT ? adressePassage(passage()) : adresseEpreuve(passage()); };
+	const depasse = () => passage && (passage().etat !== OUVERT || passage().parties[rangCourant(passage())]?.id !== valeur);
+	const questionne = passage && passage().parties.find((p) => p.id === valeur).genre === "question";
+	const actions = h(".actions"), resultats = h("section.plaque.resultats", { "aria-live": "polite", "aria-label": t("Les résultats") }), aides = h(".aides"), place = h(".place-terme"), ailleurs = h(".aides.ailleurs");
+	scene.append(h(".projet", null, h("header", null, h("a.retour", { href: "#/" + parent }, icone("gauche"), retour), titre, etiquette, passage ? h(".place-chrono") : null), sujet, h(".atelier-projet", null, actions, resultats, place, aides, ailleurs)));
 	dechiffrer(titre, nom);
+
+	function minuter() {
+		horloge?.arreter();
+		horloge = passage && passage().etat === OUVERT ? compteur(passage(), async () => { await relire(); if (!ferme) quitter(); }) : null;
+		if (passage) vider(scene.querySelector(".place-chrono"), bornes(passage()), coeurs(passage()), horloge ? horloge.b : null, boutonAbandon(passage()));
+	}
 
 	function peindreActions() {
 		const j = etat.juge, f = fiche ? fiche() : null;
@@ -62,19 +73,20 @@ function etabli(scene, { cle, valeur, nom, parent, retour, fiche }) {
 		const commande = `cd "${vu.dossier}"`, ligne = copier(h("button.commande", { type: "button", "aria-label": t("Copier la commande") }, h("code", null, commande), icone("copier")), commande);
 		const neuf = vu.casse || vu.drapeau ? h("button.touche.fine", { type: "button", onclick: refaire }, t("Remettre les fichiers du début")) : null;
 		if (vu.drapeau) {
-			const champ = h("input", { type: "text", placeholder: "flag_des_fous{…}", autocomplete: "off", spellcheck: "false", "aria-label": t("Ton drapeau"), value: rate });
-			vider(actions, h("form.champ-dossier", { onsubmit: (e) => { e.preventDefault(); proposer(champ); } }, icone("drapeau"), champ, h("button.touche.or", { type: "submit" }, t("Vérifier"))), h("p.refus", { role: "status" }, refus), ligne, neuf);
+			const champ = h("input", { type: "text", placeholder: questionne ? t("Ta réponse") : "flag_des_fous{…}", autocomplete: "off", spellcheck: "false", "aria-label": questionne ? t("Ta réponse") : t("Ton drapeau"), value: rate });
+			vider(actions, h("form.champ-dossier", { onsubmit: (e) => { e.preventDefault(); proposer(champ); } }, icone(questionne ? "plume" : "drapeau"), champ, h("button.touche.or", { type: "submit" }, t("Vérifier"))), h("p.refus", { role: "status" }, refus), passage ? null : ligne, neuf);
 			return;
 		}
 		vider(actions,
 			suivi ? h("button.touche.or.grande.travaille", { type: "button", disabled: true, "--p": j.avance / 1000 }, h("i.niveau"), h("span", null, j.texte ? j.texte + "…" : t("Je commence…"))) : h("button.touche.or.grande", { type: "button", onclick: tester }, icone("coche"), t("Tester")),
-			ligne, neuf);
+			passage ? null : ligne, neuf);
 	}
 
 	function peindre() {
+		if (vu.commence && !vu.libre && !ecran) { ecran = terminal({ id: passage ? passage().id : id, poser: vu.drapeau && !questionne ? essayer : null }); place.append(ecran.racine); }
 		vider(sujet, vu.libre ? [h("h3", null, t("Ce que je vérifie")), h("dl.verifie", null, VERIFIE.map(([a, b]) => h("div", null, h("dt", null, t(a)), h("dd", null, t(b))))), h("h3", null, t("Donner des exemples")), h("p", null, t("Mets-les dans un dossier « exemples », à côté de ton code. Deux fichiers par exemple :")), h("pre", null, "exemples/1.entree\nexemples/1.attendu")] : rendre(vu.sujet.replace(/^# .*\n+/, "")));
 		vider(resultats, vu.rapport ? rendre(vu.rapport) : h("p", null, vu.commence ? vu.libre ? t("Clique sur Tester.") : t("Écris ton programme dans le dossier, puis clique sur Tester. Il recevra {0} cas tirés au hasard.", vu.cas) : t("Tes résultats arriveront ici.")));
-		resultats.hidden = vu.drapeau;
+		resultats.hidden = vu.drapeau || (!vu.rapport && !!ecran);
 		const l = vu.notions.map((n) => notion(n)).filter(Boolean);
 		vider(aides, h("h2", null, t("Notions utiles")), l.length ? h("ul", null, l.map((n) => h("li", null, h("a", { href: adresseNotion(n) }, icone(n.etat === 2 ? "etoile" : "creuse"), n.titre)))) : h("p", null, h("a", { href: "#/librairie/" + vu.module }, t("Installe « {0} » pour les lire.", module(vu.module)?.nom || vu.module))));
 		aides.hidden = !vu.module;
@@ -106,12 +118,13 @@ function etabli(scene, { cle, valeur, nom, parent, retour, fiche }) {
 		if (r.bien) lire();
 	}
 
-	const partir = accueillirDrapeau(actions, (recu) => {
+	const partir = accueillirDrapeau(actions, essayer);
+	function essayer(recu) {
 		const champ = actions.querySelector("input");
-		if (!vu?.drapeau || !champ || !recu) return;
+		if (!vu?.drapeau || questionne || !champ || !recu) return;
 		champ.value = `flag_des_fous{${recu}}`;
 		proposer(champ);
-	});
+	}
 
 	async function proposer(champ) {
 		if (!champ.value.trim()) return;
@@ -119,10 +132,20 @@ function etabli(scene, { cle, valeur, nom, parent, retour, fiche }) {
 		rate = r.bon ? "" : champ.value;
 		refus = r.bon ? "" : r.bien ? t("Ce n'est pas le bon drapeau.") : t("La vérification n'a pas répondu. Essaie encore.");
 		await relire();
+		if (r.bon && passage) { avancer(); return; }
+		if (passage && passage().etat !== OUVERT) { quitter(); return; }
+		if (passage && !r.bon && r.bien) refus = t("Ce n'est pas la bonne réponse.") + " " + accord(etat.maxFautes - passage().fautes, "Encore {0} erreur possible", "Encore {0} erreurs possibles") + ".";
 		await lire();
 		if (r.bon) { gagner(); return; }
 		secouer(actions.querySelector("form"));
 		actions.querySelector("input")?.select();
+	}
+
+	function avancer() {
+		ferme = true;
+		eclat(etiquette, null, 40);
+		if (passage().etat === OUVERT) depeche({ genre: "bien", texte: t("C'est juste. Question suivante.") });
+		setTimeout(quitter, 700);
 	}
 
 	function gagner() {
@@ -153,6 +176,8 @@ function etabli(scene, { cle, valeur, nom, parent, retour, fiche }) {
 			}
 			suivi = 0;
 			await relire();
+			if (depasse()) { x.juge.reussi ? avancer() : quitter(); return; }
+			if (passage) minuter();
 			resultats.classList.remove("attend");
 			if (!await lire()) return;
 			resultats.scrollTop = 0;
@@ -163,12 +188,14 @@ function etabli(scene, { cle, valeur, nom, parent, retour, fiche }) {
 		setTimeout(suivre, 160);
 	}
 
+	minuter();
 	lire();
 	return {
-		args: ([x]) => x === valeur || x === fiche?.().court,
-		maj() { if (vu && !suivi && !actions.contains(document.activeElement)) lire(); },
-		fermer() { ferme = true; partir(); },
+		args: ([x]) => !passage && (x === valeur || x === fiche?.().court),
+		maj() { if (ferme) return; if (passage) { if (depasse()) { [OUVERT, REUSSI].includes(passage().etat) ? avancer() : quitter(); return; } minuter(); } if (vu && !suivi && !actions.contains(document.activeElement)) lire(); },
+		fermer() { ferme = true; horloge?.arreter(); ecran?.fermer(); partir(); },
 		touche(e) {
+			if (e.key === "Escape" && passage) { quitter(); return true; }
 			if (e.key.toLowerCase() === "t" && vu?.commence && !vu.drapeau) { tester(); return true; }
 			if (e.key === "Enter" && vu && !vu.commence && !/^(A|BUTTON)$/.test(document.activeElement.tagName)) { commencer(); return true; }
 			return false;
@@ -176,9 +203,15 @@ function etabli(scene, { cle, valeur, nom, parent, retour, fiche }) {
 	};
 }
 
-export function ouvrir(scene, [quoi], vue) {
+export function ouvrir(scene, [quoi, numero], vue) {
 	monde.poser(document.documentElement.dataset.nuit === "non" ? "petit" : "ombre");
 	if (vue === "dossier" && quoi) return etabli(scene, { cle: "dossier", valeur: quoi, nom: quoi.split("/").pop() || "/", parent: "testeur", retour: t("Le Testeur") });
+	if (vue === "epreuve") {
+		const passage = () => epreuveNommee(quoi), e = quoi && passage(), rang = e ? rangCourant(e) : 0, p = e && e.parties[rang];
+		if (e && e.etat === OUVERT && p.id && numero === String(rang + 1)) return etabli(scene, { cle: "id", valeur: p.id, nom: p.titre, parent: "epreuves/" + quoi, retour: nomEpreuve(e), passage, fiche: () => ({ fait: false, texte: p.nom, detail: t("question {0} sur {1}", rang + 1, e.questions) }) });
+		setTimeout(() => { location.replace(!e ? "#/epreuves" : e.etat === OUVERT ? adressePassage(e) : adresseEpreuve(e)); });
+		return {};
+	}
 	if (vue === "jour") {
 		const trouver = () => etat.jours.find((d) => d.id === quoi), d = trouver();
 		if (d) return etabli(scene, { cle: "id", valeur: d.id, nom: d.titre, parent: "defis", retour: t("Défis"), fiche: () => { const x = trouver() || d; return { fait: x.etat === 2, texte: x.etat === 2 ? t("réussi") : x.nom, detail: x.etat === 2 ? accord(x.essais, "{0} essai", "{0} essais") : x.raison }; } });

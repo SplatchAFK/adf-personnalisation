@@ -48,7 +48,7 @@ function signaler(raison) {
 export async function relire() {
 	const neuf = await api("etat");
 	if (!neuf.bien) return false;
-	Object.assign(etat, neuf);
+	Object.assign(etat, neuf, { recu: performance.now() });
 	ecouteurs.forEach((f) => f());
 	return true;
 }
@@ -79,7 +79,7 @@ export async function sonder(attente) {
 		}
 	}
 	clearTimeout(sonde);
-	sonde = setTimeout(sonder, attente || (etat.chantier.numero && !etat.chantier.fini ? 250 : perdu ? 4000 : 2500));
+	sonde = setTimeout(sonder, attente || (etat.chantier.numero && !etat.chantier.fini ? 250 : perdu ? 4000 : (etat.epreuves || []).some((e) => e.etat === 1) ? 900 : 2500));
 }
 
 export const module = (id) => etat.modules.find((m) => m.id === id);
