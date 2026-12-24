@@ -4,7 +4,8 @@ import { monde } from "./monde.js";
 import { scribe, secouer, eclat, maintenir, rouleaux } from "./effets.js";
 import { depeche } from "./panneaux.js";
 import { defisDe, partiesDe, suivantDe, adresseDefi, adresseSerie, crans } from "./series.js";
-import { ouvrirTerminal, commande } from "./home.js";
+import { ailleurs } from "./home.js";
+import { terminal } from "./terminal.js";
 import { serrure, extraire } from "./porte.js";
 import { sortirDrapeau } from "./console.js";
 import { tutoriel } from "./tutoriel.js";
@@ -68,7 +69,8 @@ export function ouvrir(scene, [mod, nom]) {
 	monde.dormir(true);
 	const toile = h("canvas.mur", { "aria-hidden": "true" });
 	const consigne = h("p.scribe.consigne"), cote = h(".etabli");
-	const { porte, partir } = serrure(async (reponse) => {
+	let ecran = null;
+	const { porte, partir, recevoir } = serrure(async (reponse) => {
 		const r = await api("drapeau", { id, reponse });
 		if (r.bon) { gagner(); return ""; }
 		return r.bien ? t("Ce n'est pas le bon drapeau.") : t("La vérification n'a pas répondu. Essaie encore.");
@@ -117,9 +119,9 @@ export function ouvrir(scene, [mod, nom]) {
 			h("button.touche", { type: "button", onclick: () => preparer(2) }, t("Prendre les nouveaux fichiers"))) : r.garde ? h(".defi-change", { role: "status" }, h("strong", null, t("Nouveaux fichiers prêts")), h("p", null, t("Les tiens sont gardés ici :")), h("code", null, r.garde)) : null;
 		const refaire = () => maintenir(h("button.touche.fine", { type: "button" }, h("i.niveau"), h("span", null, t("Maintiens pour tout remettre à neuf"))), () => preparer(1));
 		if (d.interne) { console_(change, refaire()); return; }
-		const ligne = commande("adf home " + (d.appel || nom));
-		vider(cote, change, h(".vrai-terminal", null, h("h2", null, t("Celui-ci se passe dans ton vrai terminal")), h("p", null, t("Les fichiers sont prêts dans ton Home des fous. Travaille là-bas comme tu veux, puis rapporte le drapeau ici.")),
-			h("button.touche.or", { type: "button", onclick: () => ouvrirTerminal(id, ligne) }, icone("clavier"), t("Ouvrir un terminal ici")), h("small", null, t("ou, dans ton terminal :")), ligne, h("code.chemin", null, r.dossier), refaire()));
+		ecran && ecran.fermer();
+		ecran = terminal({ id, poser: recevoir, neuf: !!neuf });
+		vider(cote, change, ecran.racine, h(".sous-terme", null, h("code.chemin", null, r.dossier), refaire(), ailleurs(id, "adf home " + (d.appel || nom))));
 	}
 
 	function console_(change, refaire) {
@@ -169,7 +171,7 @@ export function ouvrir(scene, [mod, nom]) {
 
 	preparer(0);
 	return {
-		fermer() { partir(); eteindre(); monde.dormir(false); },
+		fermer() { partir(); ecran && ecran.fermer(); eteindre(); monde.dormir(false); },
 		maj() { const neuf = defi(id); if (neuf && neuf.etat === 2 && d.etat !== 2) gagner(); d = neuf || d; }
 	};
 }

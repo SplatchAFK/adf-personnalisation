@@ -14,6 +14,7 @@ import * as projets from "./projets.js";
 import * as stats from "./stats.js";
 import * as trophees from "./trophees.js";
 import * as styles from "./styles.js";
+import * as home from "./home.js";
 import { styler } from "./style.js";
 import * as panneaux from "./panneaux.js";
 import { reglages } from "./reglages.js";
@@ -21,10 +22,10 @@ import { guide, enGuide } from "./guide.js";
 
 const scene = document.getElementById("scene");
 const barre = document.getElementById("barre"), sous = document.getElementById("sous");
-const VUES = { "": accueil, librairie, ciel, cartes, parcours, defis: jours, ctf, defi: crypte, testeur, projet: projets, jour: projets, dossier: projets, stats, trophees, styles };
+const VUES = { "": accueil, librairie, ciel, cartes, parcours, defis: jours, ctf, defi: crypte, testeur, projet: projets, jour: projets, dossier: projets, stats, trophees, styles, home };
 const ONGLETS = [["", "planete", "Planète"], ["librairie", "livres", "Librairie"], ["defis", "drapeau", "Défis"], ["trophees", "trophee", "Trophées"], ["parcours", "etoile", "Mon parcours"]];
 const SOUS = {
-	defis: [["defis", "plume", "Aujourd'hui"], ["ctf", "drapeau", "CTF"], ["testeur", "marteau", "Le Testeur"]],
+	defis: [["defis", "plume", "Aujourd'hui"], ["ctf", "drapeau", "CTF"], ["testeur", "marteau", "Le Testeur"], ["home", "maison", "Home des fous"]],
 	parcours: [["parcours", "etoile", "Où j'en suis"], ["stats", "courbe", "Mes stats"]]
 };
 let lance = false, courante = null, nomCourant = null, tour = 0, glisse, cloche, liens = [];
@@ -34,7 +35,7 @@ const lire = () => {
 	return [nom in VUES ? nom : "", args.filter((a) => a !== "")];
 };
 
-const PARENTS = { styles: "", ctf: "defis", testeur: "defis", stats: "parcours", defi: "ctf", jour: "defis", projet: "testeur", dossier: "testeur", cartes: "parcours", ciel: "parcours" };
+const PARENTS = { home: "defis", styles: "", ctf: "defis", testeur: "defis", stats: "parcours", defi: "ctf", jour: "defis", projet: "testeur", dossier: "testeur", cartes: "parcours", ciel: "parcours" };
 const onglet = (nom) => { while (nom in PARENTS) nom = PARENTS[nom]; return nom; };
 const sousOnglet = (nom, liste) => { while (nom && !liste.some(([n]) => n === nom)) nom = PARENTS[nom]; return nom; };
 
@@ -47,6 +48,7 @@ function peindreBarre() {
 		h("a.marque", { href: "#/", "aria-label": t("Atlas des fous, version {0} bêta", etat.numero) }, h("b", null, "ADF"), h("small", null, `${etat.numero} ${t("bêta")}`)),
 		h("nav.onglets", { "aria-label": t("Écrans") }, glisse, liens),
 		h(".outils", null,
+			outil("home", "clavier", t("Ton Home et son terminal"), "T", () => { location.hash = "#/home"; }),
 			outil("recherche", "loupe", t("Rechercher"), "/", () => panneaux.recherche()),
 			cloche,
 			outil("reglages", "roue", t("Réglages"), "R", () => reglages())));
@@ -158,11 +160,12 @@ addEventListener("keydown", (e) => {
 	else if (e.key === "/") { e.preventDefault(); panneaux.recherche(); }
 	else if (e.key === "?") panneaux.aide();
 	else if (e.key.toLowerCase() === "n") panneaux.depeches();
+	else if (e.key.toLowerCase() === "t") location.hash = "#/home";
 	else if (e.key.toLowerCase() === "r") reglages();
 });
 
 let actif = 0, secondes = 0;
-["pointermove", "keydown", "wheel", "touchstart"].forEach((n) => addEventListener(n, () => { actif = performance.now(); }, { passive: true }));
+["pointermove", "keydown", "wheel", "touchstart"].forEach((n) => addEventListener(n, () => { actif = performance.now(); }, { passive: true, capture: true }));
 setInterval(() => {
 	if (document.hidden || performance.now() - actif > 90000) return;
 	secondes += 15;

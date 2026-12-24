@@ -76,5 +76,5 @@ export function serrure(donner) {
 		h("button.touche.or", { type: "button", onclick: essayer }, t("Pousser la porte")), verdict);
 	const partir = accueillirDrapeau(porte, recevoir);
 	peindre();
-	return { porte, champ, partir };
+	return { porte, champ, partir, recevoir };
 }

@@ -19,7 +19,7 @@ export function prendreCle() {
 	return cle !== "";
 }
 
-export const chercher = (chemin) => fetch("/api/" + chemin, { headers: { "X-Cle": cle }, cache: "no-store" });
+export const chercher = (chemin, signal) => fetch("/api/" + chemin, { headers: { "X-Cle": cle }, cache: "no-store", signal });
 
 export async function api(chemin, corps) {
 	try {
