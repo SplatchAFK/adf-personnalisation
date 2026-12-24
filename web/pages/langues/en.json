@@ -946,5 +946,7 @@
 	"Ce n'est pas la bonne réponse.": "That is not the right answer.",
 	"C'est juste. Question suivante.": "That's right. Next question.",
 	"Encore {0} erreur possible": "{0} mistake left",
-	"Encore {0} erreurs possibles": "{0} mistakes left"
+	"Encore {0} erreurs possibles": "{0} mistakes left",
+	"Voir l'épreuve": "See the trial",
+	"{0} épreuves sur {1}": "{0} trials out of {1}"
 }

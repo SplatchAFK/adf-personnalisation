@@ -19,17 +19,18 @@ void main() {
 	uint face = a_place.w;
 	vec3 n = face == 0u ? vec3(1, 0, 0) : face == 1u ? vec3(-1, 0, 0) : face == 2u ? vec3(0, 1, 0) : face == 3u ? vec3(0, -1, 0) : face == 4u ? vec3(0, 0, 1) : vec3(0, 0, -1);
 	vec3 dedans = p - n * .5;
-	bool tombe = abs(dedans.x - u_chute.x - .5) < 7.6 && abs(dedans.z - u_chute.z - .5) < 7.6 && dedans.y > u_chute.y && u_chute.w > 0.;
-	bool vise = u_choisi.w > 0. && abs(dedans.x - u_choisi.x - .5) < u_choisi.w && abs(dedans.z - u_choisi.z - .5) < u_choisi.w && dedans.y > u_choisi.y - 2.2 && dedans.y < u_choisi.y + 16.;
+	float rayon = u_choisi.w > 5. ? u_choisi.w : 3.5;
+	bool tombe = abs(dedans.x - u_chute.x - .5) < rayon && abs(dedans.z - u_chute.z - .5) < rayon && dedans.y > u_chute.y && dedans.y < u_chute.y + (rayon > 5. ? 70. : 15.) && u_chute.w > 0.;
+	bool vise = u_choisi.w > 0. && abs(dedans.x - u_choisi.x - .5) < u_choisi.w && abs(dedans.z - u_choisi.z - .5) < u_choisi.w && dedans.y > u_choisi.y - 2.2 && dedans.y < u_choisi.y + (u_choisi.w > 5. ? 60. : 16.);
 	if (tombe) p.y += u_chute.w;
 	vec3 teinte = texelFetch(u_teintes, ivec2(int(a_info.x), 0), 0).rgb;
 	float creux = 1. - float(a_info.y) * .19;
 	float soleil = a_info.z > 0u ? max(0., dot(n, SOLEIL)) : 0.;
-	float ciel = face == 2u ? .37 : face == 3u ? .17 : .27;
+	float ciel = face == 2u ? .56 : face == 3u ? .2 : .43;
 	float brille = float(a_info.w);
 	float eclat = fract(sin(dot(floor(dedans), vec3(12.9, 78.2, 37.7)) + floor(u_tour * 5. + float(face)) * 3.1) * 43758.5);
 	float paillette = brille > 1.5 && eclat > .975 ? .9 : 0.;
-	vec3 lumiere = vec3(.92, 1., 1.36) * ciel * creux + vec3(1.24, 1.12, .92) * soleil * (.55 + .45 * creux);
+	vec3 lumiere = vec3(.92, 1., 1.36) * ciel * creux + vec3(1.12, .98, .76) * soleil * (.55 + .45 * creux);
 	float fond = clamp((46. - dedans.y) / 46., 0., 1.);
 	vec3 c = teinte * max(lumiere, vec3(brille == 1. ? .72 : 0.)) + paillette;
 	c = mix(c, vec3(.12, .13, .3), fond * .5 * (brille == 1. ? .2 : 1.));
@@ -68,7 +69,7 @@ export async function mailler(d) {
 	const lire = (x, y, z) => x < 0 || y < 0 || z < 0 || x >= l || y >= h || z >= l ? 0 : g[(y * l + z) * l + x];
 	const lueurs = new Set(d.lueurs);
 	const abrite = (x, y, z) => {
-		for (let k = 0; k < 150; k++) {
+		for (let k = 0; k < 240; k++) {
 			x += SOLEIL[0]; y += SOLEIL[1]; z += SOLEIL[2];
 			if (y >= h || x >= l || z >= l) return false;
 			if (g[((y | 0) * l + (z | 0)) * l + (x | 0)]) return true;
@@ -76,7 +77,7 @@ export async function mailler(d) {
 		return false;
 	};
 	let faces = 0;
-	const octets = [];
+	let octets = new Uint8Array(1 << 21), long = 0;
 	let depart = performance.now();
 	for (let y = 0; y < h; y++) for (let z = 0; z < l; z++) {
 		if (performance.now() - depart > 6) { await souffler(); depart = performance.now(); }
@@ -86,7 +87,7 @@ export async function mailler(d) {
 			if (!couleur) continue;
 			for (let f = 0; f < 6; f++) {
 				const [nx, ny, nz] = FACES[f];
-				if (lire(x + nx, y + ny, z + nz)) continue;
+				if (f === 3 || lire(x + nx, y + ny, z + nz)) continue;
 				const axe = f >> 1, soleil = f % 2 === 0 && !abrite(x + .5 + nx * .6, y + .5 + ny * .6, z + .5 + nz * .6) ? 1 : 0;
 				const brille = lueurs.has(couleur) ? 1 : couleur >= 30 && couleur <= 37 ? 2 : 0;
 				const coins = [];
@@ -101,7 +102,8 @@ export async function mailler(d) {
 					coins.push([p[0], p[1], p[2], f, couleur, c1 && c2 ? 3 : c1 + c2 + c3, soleil, brille]);
 				}
 				const tourne = coins[0][5] + coins[2][5] > coins[1][5] + coins[3][5] ? 1 : 0;
-				for (let k = 0; k < 4; k++) octets.push(...coins[(k + tourne) % 4]);
+				if (long + 32 > octets.length) { const plus = new Uint8Array(octets.length * 2); plus.set(octets); octets = plus; }
+				for (let k = 0; k < 4; k++, long += 8) octets.set(coins[(k + tourne) % 4], long);
 				faces++;
 			}
 		}
@@ -109,7 +111,7 @@ export async function mailler(d) {
 	const rangs = new Uint32Array(faces * 6);
 	for (let i = 0; i < faces; i++) rangs.set([0, 1, 2, 0, 2, 3].map((k) => i * 4 + k), i * 6);
 	await souffler();
-	d.maille = { sommets: new Uint8Array(octets), rangs };
+	d.maille = { sommets: octets.slice(0, long), rangs };
 }
 
 export const axes = (r) => {
@@ -181,7 +183,7 @@ export function creerIle(toile, grain = 2) {
 	return ile;
 }
 
-export const vueLarge = (d, large, haut, tour = .5) => ({ tour, penche: .36, echelle: Math.min(large / (d.rayon * 2.2), haut / (d.rayon * .8 + d.sommet - d.sol + 38)), x: d.l / 2, y: d.sol + (d.sommet - d.sol) * .36, z: d.l / 2 });
+export const vueLarge = (d, large, haut, tour = .5) => ({ tour, penche: .36, echelle: Math.min(large / (d.rayon * 2.2), haut / (d.rayon * .8 + d.sommet - d.sol + 88)), x: d.l / 2, y: d.sol + (d.sommet - d.sol) * .6, z: d.l / 2 });
 export const ecartTour = (a, b) => { const d = (a - b) % (Math.PI * 2); return d > Math.PI ? d - Math.PI * 2 : d < -Math.PI ? d + Math.PI * 2 : d; };
 export const suivreRegard = (r, but, dt, force = 5) => {
 	const p = 1 - Math.exp(-Math.min(dt, .1) * force);

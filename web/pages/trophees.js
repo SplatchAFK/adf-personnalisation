@@ -21,7 +21,8 @@ const TOUR = Math.PI * 2;
 
 const adresse = (x) => {
 	const m = module(x.id);
-	if (x.genre === "palier" || x.genre === "atlas") return ["#/stats", t("Voir mes stats")];
+	if (x.genre === "epreuve" || x.genre === "atlas") return ["#/epreuves/" + x.id.slice(8), t("Voir l'épreuve")];
+	if (x.genre === "palier") return ["#/stats", t("Voir mes stats")];
 	if (!m || !installe(m)) return ["#/librairie/" + x.id, t("Voir dans la librairie")];
 	if (x.genre === "ctf") return [adresseSerie(m), t("Ouvrir la série")];
 	return x.genre === "projet" ? ["#/projet/" + (m.court || x.id), t("Voir le projet")] : ["#/ciel/" + x.id, t("Voir les étoiles")];
@@ -41,11 +42,11 @@ export function ouvrir(scene, [voulu]) {
 
 	function viser() {
 		const [l, b] = ile.cadre(), large = vueLarge(d, l, b), part = [0, .6, 1][loupe];
-		but.echelle = large.echelle * [1, 1.9, 3.6][loupe];
+		but.echelle = large.echelle * (choisi.genre === "atlas" ? [1, 2.1, 3.2] : [1, 2.4, 4.8])[loupe];
 		but.x = large.x + (choisi.x + .5 - large.x) * part;
-		but.y = large.y + (choisi.y + 4 - large.y) * part;
+		but.y = large.y + (choisi.y + (choisi.genre === "atlas" ? 30 : 4) - large.y) * part;
 		but.z = large.z + (choisi.z + .5 - large.z) * part;
-		if (!libre) { but.tour = choisi.genre === "atlas" ? but.tour : choisi.tour / 1000; but.penche = [.36, .34, .3][loupe]; }
+		if (!libre) { but.tour = choisi.genre === "atlas" ? .34 : choisi.tour / 1000; but.penche = [.36, .34, .3][loupe]; }
 	}
 
 	function choisir(x, approche) {
@@ -69,7 +70,7 @@ export function ouvrir(scene, [voulu]) {
 		const noms = [t("Facile"), t("Moyen"), t("Difficile"), t("Hardcore"), t("Le sommet")];
 		vider(etages, [4, 3, 2, 1, 0].map((e) => {
 			const l = parEtage(e), n = l.filter((x) => x.gagne).length;
-			return h("li", null, h("button", { type: "button", "data-metal": ETAGES[e] || "or", "aria-current": choisi.etage === e ? "true" : null, onclick: () => choisir(l.find((x) => x.gagne) || l.slice().sort((a, b) => b.fait / (b.total || 1e9) - a.fait / (a.total || 1e9))[0], true) }, h("i"), h("span", null, noms[e]), h("small", null, `${n}/${l.length}`), h("em", { "--v": n / l.length })));
+			return h("li", null, h("button", { type: "button", "data-metal": ETAGES[e] || "or", "aria-current": choisi.etage === e ? "true" : null, onclick: () => choisir(l.find((x) => x.gagne) || l.slice().sort((a, b) => b.fait / (b.total || 1e9) - a.fait / (a.total || 1e9))[0], true) }, h("i"), h("span", null, noms[e]), e < 4 ? h("span.sceaux", { title: t("{0} épreuves sur {1}", Math.min(d.epreuves[e], d.parEtage), d.parEtage), "aria-label": t("{0} épreuves sur {1}", Math.min(d.epreuves[e], d.parEtage), d.parEtage) }, Array.from({ length: d.parEtage }, (_, i) => h("i", { class: i < d.epreuves[e] ? "faite" : null }))) : null, h("small", null, `${n}/${l.length}`), h("em", { "--v": n / l.length })));
 		}));
 	}
 
@@ -84,7 +85,7 @@ export function ouvrir(scene, [voulu]) {
 		vider(menus, [["piece", p, accord(p, "{0} pièce, une par étoile", "{0} pièces, une par étoile")], ["rubis", r, accord(r, "{0} rubis, un par drapeau", "{0} rubis, un par drapeau")], ["saphir", s, accord(s, "{0} saphir, un par défi du jour", "{0} saphirs, un par défi du jour")]].map(([c, , texte]) => h("li", { class: c }, h("i"), texte)));
 	}
 
-	const taille = (x) => x.genre === "atlas" ? 7.6 : 4.1;
+	const taille = (x) => x.genre === "atlas" ? 11 : 4.1;
 
 	function lancer() {
 		if (chute || !chutes.length) return;

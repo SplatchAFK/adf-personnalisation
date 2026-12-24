@@ -1049,10 +1049,13 @@ body[data-vue="librairie"] #scene::before { content: ""; position: fixed; inset:
 .trophees-gauche { grid-column: 1; align-self: end; display: grid; gap: 18px; }
 .trophees-droite { grid-column: 3; align-self: end; display: grid; gap: 18px; margin-bottom: 72px; }
 .etages { display: grid; gap: 5px; }
-.etages button { position: relative; width: 100%; display: grid; grid-template-columns: 18px 1fr auto; align-items: center; gap: 12px; min-height: 42px; padding: 6px 12px 9px; text-align: left; font: 600 .95rem/1.2 var(--titre); background: var(--plaque); }
+.etages button { position: relative; width: 100%; display: grid; grid-template-columns: 18px 1fr auto auto; align-items: center; gap: 12px; min-height: 42px; padding: 6px 12px 9px; text-align: left; font: 600 .95rem/1.2 var(--titre); background: var(--plaque); }
 .etages button:hover, .etages button[aria-current] { background: var(--choisi); }
 .etages button[aria-current] { box-shadow: -4px 0 0 var(--m); }
-.etages small { font: 600 .82rem/1 var(--titre); color: var(--doux); }
+.etages small { grid-column: 4; font: 600 .82rem/1 var(--titre); color: var(--doux); }
+.sceaux { display: flex; gap: 4px; }
+.sceaux i { width: 9px; height: 9px; background: var(--fond); box-shadow: 0 0 0 2px var(--bord); }
+.sceaux .faite { background: #ff8e2e; box-shadow: 0 0 0 2px #ffe278; }
 .etages em { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--m); transform: scaleX(var(--v)); transform-origin: left; }
 [data-metal] { --m: #cd7f3c; }
 [data-metal="argent"] { --m: #ccd6e8; }
