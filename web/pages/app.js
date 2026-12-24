@@ -20,9 +20,13 @@ import { reglages } from "./reglages.js";
 import { guide, enGuide } from "./guide.js";
 
 const scene = document.getElementById("scene");
-const barre = document.getElementById("barre");
+const barre = document.getElementById("barre"), sous = document.getElementById("sous");
 const VUES = { "": accueil, librairie, ciel, cartes, parcours, defis: jours, ctf, defi: crypte, testeur, projet: projets, jour: projets, dossier: projets, stats, trophees, styles };
-const ONGLETS = [["", "planete", "Planète"], ["librairie", "livres", "Librairie"], ["parcours", "etoile", "Mon parcours"], ["defis", "plume", "Défis du jour"], ["ctf", "drapeau", "CTF"], ["testeur", "marteau", "Le Testeur"], ["trophees", "trophee", "Trophées"], ["stats", "courbe", "Mes stats"]];
+const ONGLETS = [["", "planete", "Planète"], ["librairie", "livres", "Librairie"], ["defis", "drapeau", "Défis"], ["trophees", "trophee", "Trophées"], ["parcours", "etoile", "Mon parcours"]];
+const SOUS = {
+	defis: [["defis", "plume", "Aujourd'hui"], ["ctf", "drapeau", "CTF"], ["testeur", "marteau", "Le Testeur"]],
+	parcours: [["parcours", "etoile", "Où j'en suis"], ["stats", "courbe", "Mes stats"]]
+};
 let lance = false, courante = null, nomCourant = null, tour = 0, glisse, cloche, liens = [];
 
 const lire = () => {
@@ -30,8 +34,9 @@ const lire = () => {
 	return [nom in VUES ? nom : "", args.filter((a) => a !== "")];
 };
 
-const PARENTS = { styles: "", defi: "ctf", jour: "defis", projet: "testeur", dossier: "testeur", cartes: "parcours", ciel: "parcours" };
-const onglet = (nom) => PARENTS[nom] ?? nom;
+const PARENTS = { styles: "", ctf: "defis", testeur: "defis", stats: "parcours", defi: "ctf", jour: "defis", projet: "testeur", dossier: "testeur", cartes: "parcours", ciel: "parcours" };
+const onglet = (nom) => { while (nom in PARENTS) nom = PARENTS[nom]; return nom; };
+const sousOnglet = (nom, liste) => { while (nom && !liste.some(([n]) => n === nom)) nom = PARENTS[nom]; return nom; };
 
 function peindreBarre() {
 	glisse = h("i.glisse", { "aria-hidden": "true" });
@@ -39,14 +44,22 @@ function peindreBarre() {
 	const outil = (nom, dessin, texte, touche, action) => h("button.rond", { type: "button", "aria-label": texte, "data-bulle": texte, "data-touche": touche, "data-nom": nom, onclick: action }, icone(dessin));
 	cloche = outil("depeches", "cloche", t("Notifications"), "N", () => panneaux.depeches());
 	vider(barre,
-		h("a.marque", { href: "#/", "aria-label": "Atlas des fous" }, h("b", null, "ADF"), h("small", null, "bêta")),
+		h("a.marque", { href: "#/", "aria-label": t("Atlas des fous, version {0} bêta", etat.numero) }, h("b", null, "ADF"), h("small", null, `${etat.numero} ${t("bêta")}`)),
 		h("nav.onglets", { "aria-label": t("Écrans") }, glisse, liens),
 		h(".outils", null,
 			outil("recherche", "loupe", t("Rechercher"), "/", () => panneaux.recherche()),
 			cloche,
 			outil("reglages", "roue", t("Réglages"), "R", () => reglages())));
+	document.getElementById("version").textContent = t("Atlas des fous, version {0} bêta", etat.numero);
 	sonner();
 	placerGlisse();
+}
+
+function peindreSous() {
+	const liste = SOUS[onglet(nomCourant)], ici = liste && sousOnglet(nomCourant, liste);
+	document.body.classList.toggle("a-sous", !!liste);
+	sous.hidden = !liste;
+	vider(sous, liste ? liste.map(([nom, dessin, texte]) => h("a", { href: "#/" + nom, "aria-current": nom === ici ? "page" : null }, icone(dessin), h("span", null, t(texte)))) : null);
 }
 
 function sonner() {
@@ -105,6 +118,7 @@ export async function aller() {
 	document.body.dataset.vue = nom || "accueil";
 	habiller();
 	placerGlisse();
+	peindreSous();
 	courante = VUES[nom].ouvrir(scene, args, nom);
 	panneaux.concentrer(["defi", "cartes", "jour"].includes(nom));
 	const titre = scene.querySelector("h1");
@@ -139,7 +153,7 @@ addEventListener("keydown", (e) => {
 	}
 	if (ecrit || panneaux.ouvert()) return;
 	if (courante && courante.touche && courante.touche(e)) { e.preventDefault(); return; }
-	const rang = "12345678".indexOf(e.key);
+	const rang = "12345".indexOf(e.key);
 	if (rang >= 0) location.hash = "#/" + ONGLETS[rang][0];
 	else if (e.key === "/") { e.preventDefault(); panneaux.recherche(); }
 	else if (e.key === "?") panneaux.aide();
@@ -190,6 +204,7 @@ async function demarrer() {
 			parle = etat.reglages.langue;
 			await langue();
 			peindreBarre();
+			peindreSous();
 			panneaux.preparer();
 			if (courante) { courante.fermer && courante.fermer(); courante = null; }
 			aller();

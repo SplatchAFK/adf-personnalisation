@@ -1,5 +1,5 @@
 import { h, t, vider, icone, accord, graine } from "./outils.js";
-import { etat, module, notion, notionsDe, installe, installes, progres, constellations, etoiles, adresseNotion, projets, NIVEAUX } from "./donnees.js";
+import { etat, module, notion, notionsDe, installe, installes, progres, constellations, etoiles, adresseNotion, projets, ecarter, NIVEAUX } from "./donnees.js";
 import { monde } from "./monde.js";
 import { dechiffrer, relief, rouleaux } from "./effets.js";
 import { boutonLot, installerLot, enTravail, prenable } from "./installation.js";
@@ -20,7 +20,7 @@ export function ouvrir(scene) {
 		if (!n) return null;
 		return relief(h("section.plaque.reprendre", { "--c": m.couleur || "var(--accent)" },
 			h("div", null, h("small", null, n.etat === 1 ? t("Tu en étais là") : t("La prochaine étoile")), h("h2", null, n.titre), h("p", null, `${m.nom} · ${n.groupe}`)),
-			h("a.touche.or.grande", { href: adresseNotion(n) }, n.etat === 1 ? t("Continuer") : t("Commencer"), icone("droite"))), 4);
+			h("a.touche.or.grande", { href: adresseNotion(n) }, n.etat === 1 ? t("Continuer") : t("Commencer"), icone("droite")), h("button.touche.fine", { type: "button", onclick: () => ecarter(n) }, icone("hasard"), t("Une autre notion"))), 4);
 	}
 
 	function rang(m) {

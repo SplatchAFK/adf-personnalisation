@@ -11,20 +11,19 @@ import { adresseSerie, partSerie } from "./series.js";
 const ETAPES = ["Téléchargement", "Vérification", "Rangement"];
 const SECTIONS = [["module", "Modules"], ["projet", "Projets"], ["ctf", "CTF"]];
 const ADRESSES = { modules: "module", projets: "projet", ctf: "ctf" };
-const ETATS = [["tout", "Tout"], ["installe", "Installés"], ["pret", "À installer"], ["bientot", "En préparation"], ["coeur", "Favoris"]];
-const TRIS = [["conseil", "Conseillés d'abord"], ["nom", "Par nom"], ["niveau", "Du plus facile"], ["duree", "Du plus court"], ["taille", "Du plus léger"]];
-const TOUT = "*";
+const ETATS = [["installe", "Installés"], ["pret", "À installer"], ["bientot", "En préparation"], ["coeur", "Favoris"]];
+const TRIS = [["conseil", "Conseillés"], ["nom", "Par nom"], ["niveau", "Par niveau"], ["duree", "Par durée"], ["taille", "Par taille"]];
+const VUS = 5;
 let section = "module";
-const derniers = { module: { domaine: "", id: "" }, projet: { domaine: "", id: "" }, ctf: { domaine: "", id: "" } };
+const derniers = { module: "", projet: "", ctf: "" };
 const filtre = { etat: "tout", niveau: 0, tri: "conseil" };
-try { Object.assign(filtre, JSON.parse(garde.lire("filtre", "{}"))); } catch { garde.ecrire("filtre", "{}"); }
+{ const tri = garde.lire("tri"); if (TRIS.some(([cle]) => cle === tri)) filtre.tri = tri; }
 
 const sectionDe = (m) => m.genre === "projet" || m.genre === "ctf" ? m.genre : "module";
 const tous = () => etat.modules.filter((m) => m.genre !== "interface" && sectionDe(m) === section && (!etat.reglages.preparation || m.etat !== "bientot" || m.favori));
-const cleDe = (m) => section === "projet" ? m.domaine : m.domaine + "/" + m.rayon;
 const dansEtat = (m, e) => e === "tout" || (e === "coeur" ? m.favori : e === "installe" ? present(m) : m.etat === e);
 const passe = (m) => dansEtat(m, filtre.etat) && (!filtre.niveau || m.niveau === filtre.niveau);
-const nomDe = (cle) => cle === TOUT ? t("Tous les rayons") : cle.split("/")[1] || cle.split("/")[0];
+const libre = () => filtre.etat === "tout" && !filtre.niveau;
 
 function ranger(liste) {
 	const fini = (v) => v || 1e9, rang = (m) => present(m) ? 0 : m.etat === "pret" ? 1 : 2, conseil = (m) => { const i = etat.conseils.indexOf(m.id); return i < 0 ? 99 : i; };
@@ -35,68 +34,88 @@ function ranger(liste) {
 export function ouvrir(scene, [voulu]) {
 	if (voulu in ADRESSES) section = ADRESSES[voulu];
 	else if (module(voulu)) section = sectionDe(module(voulu));
-	let liste = [], domaine = "", choisi = null, chantier = 0, fini = false, arret = null, rangee = "";
-	const rayons = h("nav.rayons", { "aria-label": t("Domaines") });
-	const etagere = h(".etagere", { role: "listbox", "aria-label": t("Modules"), "aria-orientation": "horizontal" });
+	let choisi = null, chantier = 0, fini = false, arret = null, range = "";
+	const domaines = h("nav.domaines", { "aria-label": t("Domaines") });
+	const plan = h(".plan", { role: "listbox", "aria-label": t("Modules") });
 	const fiche = h("section.fiche", { "aria-live": "polite" });
-	const titre = h("h2.nom-rayon"), lots = h(".lots");
+	const phrase = h("p.allumes", { "aria-live": "polite" }), lots = h(".lots");
 	const sections = h(".sections", { role: "group", "aria-label": t("Sections") });
 	const barre = h(".filtres", { role: "group", "aria-label": t("Trier la librairie") });
 	const cadran = h("canvas", { "aria-hidden": "true" }), place = h("span");
 	const jauge = h("button.place", { type: "button", "aria-expanded": "false", onclick: () => ouvrirDisque() }, cadran, place, h("i.rond-info", null, icone("info")));
 	const panneau = h("section.plaque.disque", { hidden: true, "aria-label": t("Place utilisée") });
-	const racine = h(".librairie", null, h("header", null, h("h1", null, t("La librairie des fous")), sections, jauge, panneau), barre, rayons, h(".salle", null, h(".salle-tete", null, titre, lots), etagere), fiche);
+	const racine = h(".librairie", null, h("header", null, h("h1", null, t("La librairie des fous")), sections, jauge, panneau), barre, h(".sous-filtres", null, phrase, lots), domaines, plan, fiche);
 	monde.poser("petit");
 	scene.append(racine);
 
-	const livresDe = (cle) => ranger(tous().filter((m) => (cle === TOUT || cleDe(m) === cle) && passe(m)));
-	const visibles = () => [TOUT, ...liste.filter((d) => livresDe(d).length)];
+	const tuiles = () => [...plan.querySelectorAll(".volume")];
+	const tuile = (id) => plan.querySelector(`.volume[data-id="${id}"]`);
 
-	function placer(id, voulue) {
-		liste = [...new Set(tous().map(cleDe))];
-		const familles = [...new Set(liste.map((d) => d.split("/")[0]))];
-		liste.sort((a, b) => familles.indexOf(a.split("/")[0]) - familles.indexOf(b.split("/")[0]));
-		if (!tous().some(passe)) { filtre.etat = "tout"; filtre.niveau = 0; }
-		const m = id && module(id);
-		if (m && !passe(m)) { filtre.etat = "tout"; filtre.niveau = 0; }
-		const permis = visibles();
-		domaine = voulue && permis.includes(voulue) ? voulue : section === "ctf" ? TOUT : m ? cleDe(m) : permis.includes(domaine) ? domaine : permis[1] || TOUT;
-		const livres = livresDe(domaine);
-		choisi = livres.find((x) => x.id === id) || livres[0] || null;
-		derniers[section] = { domaine, id: choisi ? choisi.id : "" };
+	function placer(id) {
+		const l = ranger(tous());
+		choisi = l.find((m) => m.id === id) || l.find((m) => passe(m) && m.etat !== "bientot") || l.find(passe) || l[0] || null;
+		derniers[section] = choisi ? choisi.id : "";
 	}
 
 	function filtrer(change) {
 		Object.assign(filtre, change);
-		garde.ecrire("filtre", JSON.stringify(filtre));
-		placer(choisi && passe(choisi) ? choisi.id : "", change.tri || (choisi && passe(choisi)) ? domaine : TOUT);
-		tout(true);
+		garde.ecrire("tri", filtre.tri);
+		if (!choisi || !passe(choisi)) placer("");
+		tout(false);
+		const premiere = plan.querySelector(".volume.allume");
+		if (!libre() && premiere) premiere.scrollIntoView({ block: "center", behavior: calme() ? "auto" : "smooth" });
 	}
 
 	function peindreFiltres() {
-		const base = tous().filter((m) => !filtre.niveau || m.niveau === filtre.niveau), id = document.activeElement?.dataset?.filtre;
-		const i = TRIS.findIndex(([cle]) => cle === filtre.tri);
+		const l = tous(), id = document.activeElement?.dataset?.filtre, i = TRIS.findIndex(([cle]) => cle === filtre.tri);
+		const compte = (e, n) => l.filter((m) => dansEtat(m, e) && (!n || m.niveau === n)).length;
 		vider(barre,
-			h(".choix-filtre", null, ETATS.map(([cle, nom]) => { const n = base.filter((m) => dansEtat(m, cle)).length; return h("button", { type: "button", "data-filtre": cle, "data-etat": cle, "aria-pressed": filtre.etat === cle, disabled: !n && filtre.etat !== cle, onclick: () => filtrer({ etat: cle }) }, h("i.voyant"), t(nom), h("small", null, n)); })),
-			h(".choix-filtre.niveaux", null, [1, 2, 3, 4].map((n) => h("button", { type: "button", "data-filtre": "n" + n, "aria-pressed": filtre.niveau === n, "aria-label": t(NIVEAUX[n]), "data-bulle": t(NIVEAUX[n]), onclick: () => filtrer({ niveau: filtre.niveau === n ? 0 : n }) }, h("span.crans", null, [1, 2, 3, 4].map((k) => h("i", { class: k <= n ? "plein" : null })))))),
+			h(".choix-filtre.niveaux", { role: "group", "aria-label": t("Niveau") }, [1, 2, 3, 4].map((n) => h("button", { type: "button", "data-filtre": "n" + n, "data-niveau": n, "aria-pressed": filtre.niveau === n, onclick: () => filtrer({ niveau: filtre.niveau === n ? 0 : n }) }, h("span.crans", null, [1, 2, 3, 4].map((k) => h("i", { class: k <= n ? "plein" : null }))), t(NIVEAUX[n]), h("small", null, compte(filtre.etat, n))))),
+			h(".choix-filtre", { role: "group", "aria-label": t("État") }, ETATS.map(([cle, nom]) => h("button", { type: "button", "data-filtre": cle, "data-etat": cle, "aria-pressed": filtre.etat === cle, onclick: () => filtrer({ etat: filtre.etat === cle ? "tout" : cle }) }, h("i.voyant"), t(nom), h("small", null, compte(cle, filtre.niveau))))),
 			h("button.ordre", { type: "button", "data-filtre": "tri", onclick: () => filtrer({ tri: TRIS[(i + 1) % TRIS.length][0] }) }, icone("filtre"), t(TRIS[Math.max(0, i)][1])));
 		if (id) barre.querySelector(`[data-filtre="${id}"]`)?.focus({ preventScroll: true });
+		const n = l.filter(passe).length, quoi = [filtre.niveau ? t(NIVEAUX[filtre.niveau]) : "", filtre.etat === "tout" ? "" : t(ETATS.find(([cle]) => cle === filtre.etat)[1])].filter(Boolean).join(" · ");
+		vider(phrase, libre() ? [h("b", null, l.length), " ", section === "module" ? t("modules, tous affichés. Choisis un niveau : il s'allume.") : section === "projet" ? t("projets, tous affichés. Choisis un niveau : il s'allume.") : t("séries, toutes affichées. Choisis un niveau : il s'allume.")]
+			: [h("b", null, quoi), " : ", n ? t(n > 1 ? "{0} allumés sur {1}" : "{0} allumé sur {1}", n, l.length) : t("rien ici pour l'instant. Tout le reste est éteint."), h("button.touche.fine", { type: "button", onclick: () => filtrer({ etat: "tout", niveau: 0 }) }, t("Tout rallumer"))]);
 	}
 
-	function peindreRayons() {
-		vider(sections, SECTIONS.map(([cle, nom]) => h("button", { type: "button", "aria-pressed": cle === section, onclick: () => changer(cle) }, t(nom))));
-		const bouton = (d, seule) => {
-			const l = livresDe(d), la = l.filter(present).length;
-			return h("button", { type: "button", class: seule ? "seule" : null, disabled: !l.length, "aria-current": d === domaine ? "true" : null, onclick: () => rayon(d) }, h("span", null, nomDe(d)), h("small", null, la ? h("b", null, icone("etoile"), la) : null, h("span", null, l.length)));
-		};
-		const haut = rayons.scrollTop, cote = rayons.scrollLeft;
-		vider(rayons, bouton(TOUT, true), liste.flatMap((d, i) => {
-			const famille = d.split("/")[0], seule = liste.filter((x) => x.split("/")[0] === famille).length < 2;
-			const tete = !seule && (!i || liste[i - 1].split("/")[0] !== famille) ? [h("h3", null, famille)] : [];
-			return [...tete, bouton(d, seule)];
+	function peindreDomaines() {
+		vider(sections, SECTIONS.map(([cle, nom]) => h("button", { type: "button", "aria-pressed": cle === section, onclick: () => changer(cle) }, t(nom), h("small", null, etat.modules.filter((m) => m.genre !== "interface" && sectionDe(m) === cle).length))));
+		const l = tous(), noms = [...new Set(l.map((m) => m.domaine))];
+		domaines.hidden = noms.length < 2;
+		vider(domaines, noms.map((d) => { const la = l.filter((m) => m.domaine === d), n = la.filter(passe).length; return h("button", { type: "button", class: n ? null : "vide", onclick: () => plan.querySelector(`[data-domaine="${CSS.escape(d)}"]`)?.scrollIntoView({ block: "start", behavior: calme() ? "auto" : "smooth" }) }, d, h("small", null, n)); }));
+	}
+
+	function peindrePlan(neuf) {
+		const l = ranger(tous()), cle = section + filtre.tri + l.map((m) => m.id + m.etat + (m.favori ? 1 : 0)).join();
+		if (cle === range) {
+			tuiles().forEach((b) => { const m = module(b.dataset.id); b.classList.toggle("allume", passe(m)); marquer(b, m); });
+			plan.classList.toggle("tamise", !libre());
+			return;
+		}
+		range = cle;
+		const haut = scene.scrollTop;
+		plan.classList.toggle("tamise", !libre());
+		let rang = 0;
+		vider(plan, [...new Set(tous().map((m) => m.domaine))].map((d) => {
+			const ici = l.filter((m) => m.domaine === d), rayons = [...new Set(tous().filter((m) => m.domaine === d).map((m) => m.rayon))];
+			return h("section.domaine", { "data-domaine": d },
+				h("header", null, h("h2", null, d), h("small", null, t("{0} sur {1} installés", ici.filter(present).length, ici.length)), aPrendre(ici).length ? boutonLot(ici, t("Tout installer"), " fine") : null),
+				h(".rayons", null, rayons.map((r) => h(".rayon", { class: "rayon" + (ici.filter((m) => m.rayon === r).length > 9 ? " large" : "") }, r && r !== d ? h("h3", null, r) : null, h("ul", null, ici.filter((m) => m.rayon === r).map((m) => {
+					const b = h("button.volume", { type: "button", role: "option", "data-id": m.id, "data-etat": m.etat, class: "volume" + (passe(m) ? " allume" : ""), "--c": m.couleur || "var(--choisi)", "--i": Math.min(rang++, 40), "aria-label": `${m.nom}, ${m.niveau ? t(NIVEAUX[m.niveau]) + ", " : ""}${etatDe(m)}`, onclick: () => choisir(m), onfocus: () => { if (m.id !== choisi.id) choisir(m); } },
+						h("i.tranche", { "data-reliure": graine(m.id) % 4 }), h("span", null, m.nom), m.favori ? h("i.aime", null, icone("coeur")) : null, m.niveau ? h("span.crans", null, [1, 2, 3, 4].map((k) => h("i", { class: k <= m.niveau ? "plein" : null }))) : null, h("i.marque-page", null, present(m) ? icone("coche") : m.etat === "pret" ? icone("plus") : null));
+					marquer(b, m);
+					return h("li", null, b);
+				}))))));
 		}));
-		rayons.scrollTop = haut;
-		rayons.scrollLeft = cote;
+		if (neuf && !calme()) { void plan.offsetWidth; plan.classList.add("range"); }
+		scene.scrollTop = haut;
+	}
+
+	function marquer(b, m) {
+		const oui = choisi && m.id === choisi.id;
+		b.setAttribute("aria-selected", !!oui);
+		b.tabIndex = oui ? 0 : -1;
 	}
 
 	function peindrePlace() {
@@ -107,14 +126,16 @@ export function ouvrir(scene, [voulu]) {
 
 	function peindreDisque() {
 		const la = etat.modules.filter((m) => present(m) && m.taille).sort((a, b) => b.taille - a.taille), total = la.reduce((a, m) => a + m.taille, 0), reste = Math.max(0, etat.place - total);
-		const parts = [...la.map((m) => ({ nom: m.nom, poids: m.taille, couleur: m.couleur || "" })), { nom: t("Ta progression et tes réglages"), poids: reste, couleur: "" }].filter((x) => x.poids);
+		const parts = [...la.map((m) => ({ nom: m.nom, poids: m.taille, couleur: m.couleur || "" })), { nom: t("Ta progression et tes réglages"), poids: reste, couleur: "" }].filter((x) => x.poids).sort((a, b) => b.poids - a.poids);
+		const ligne = (x) => h("li", { "--c": x.couleur || "var(--accent)" }, h("i"), h("span", null, x.nom), h("small", null, mo(x.poids)));
 		const grand = h("canvas", { "aria-hidden": "true" });
 		vider(panneau,
 			h("header", null, h("h2", null, t("Place utilisée")), h("button.rond", { type: "button", "aria-label": t("Fermer"), onclick: () => ouvrirDisque(false) }, icone("croix"))),
 			h(".disque-corps", null, grand, h("div", null,
 				h("p.disque-compte", null, h("b", null, mo(etat.place))),
 				h("p", null, t("C'est la place utilisée sur ton ordinateur, modules et progression compris.")))),
-			h("ul", null, parts.map((x) => h("li", { "--c": x.couleur || "var(--accent)" }, h("i"), h("span", null, x.nom), h("small", null, mo(x.poids))))),
+			h("ul", null, parts.slice(0, VUS).map(ligne)),
+			parts.length > VUS ? h("details.reste-disque", null, h("summary", null, t("Les {0} autres, {1}", parts.length - VUS, mo(parts.slice(VUS).reduce((a, x) => a + x.poids, 0)))), h("ul", null, parts.slice(VUS).map(ligne))) : null,
 			h("button.touche.fine", { type: "button", onclick: () => reglages("donnees") }, icone("disque"), t("Où sont mes données")));
 		arret && arret();
 		arret = disque(grand, { part: etat.place / etat.limite, tranches: parts, cote: 60 });
@@ -127,56 +148,15 @@ export function ouvrir(scene, [voulu]) {
 	}
 
 	function peindreLots() {
-		const l = tous(), famille = domaine.split("/")[0], tetes = [], ajouter = (liste, texte) => { const n = aPrendre(liste).length; if (n && !tetes.some((x) => x.n === n)) tetes.push({ n, b: boutonLot(liste, texte, " fine") }); };
-		if (domaine === TOUT) ajouter(l, t("Installer toute la section"));
-		else {
-			ajouter(l.filter((m) => cleDe(m) === domaine), t("Installer ce rayon"));
-			ajouter(l.filter((m) => m.domaine === famille), t("Installer tout {0}", famille));
-		}
-		ajouter(etat.modules.filter((m) => m.genre !== "interface"), t("Installer toute la librairie"));
 		if (enTravail() && lots.querySelector(".travaille")) return;
-		vider(lots, enTravail() ? boutonLot(l, "", " fine") : tetes.map((x) => x.b));
-	}
-
-	function gonfler(x) {
-		if (etagere.classList.contains("longue")) return;
-		const livres = [...etagere.children];
-		livres.forEach((l) => {
-			const r = l.getBoundingClientRect(), d = x == null ? 9e9 : Math.abs(r.left + r.width / 2 - x);
-			l.style.setProperty("--g", 1 + 1.15 * Math.exp(-d * d / 9000) + (l.dataset.id === choisi?.id ? 1.1 : 0));
-		});
-	}
-
-	function montrerLivre() {
-		const l = etagere.querySelector('[aria-selected="true"]');
-		if (l && etagere.classList.contains("longue")) etagere.scrollTo({ left: l.offsetLeft - etagere.clientWidth / 2 + l.offsetWidth / 2, behavior: calme() ? "auto" : "smooth" });
-	}
-
-	function peindreEtagere(neuf) {
-		const livres = livresDe(domaine), ou = etagere.scrollLeft, vue = domaine + livres.map((m) => m.id + m.etat + (m.favori ? 1 : 0)).join();
-		if (!neuf && vue === rangee) return;
-		rangee = vue;
-		if (titre.textContent !== nomDe(domaine)) dechiffrer(titre, nomDe(domaine));
-		etagere.classList.toggle("longue", livres.length > 18);
-		etagere.classList.remove("range");
-		vider(etagere, livres.length ? livres.map((m, i) => {
-			const g = graine(m.id);
-			return h("button.livre", {
-				type: "button", role: "option", "data-id": m.id, "data-etat": m.etat, "aria-selected": m.id === choisi.id ? "true" : "false", tabindex: m.id === choisi.id ? 0 : -1,
-				"--c": m.couleur || "var(--choisi)", "--i": Math.min(i, 24), "--ht": 78 + (g % 23) + "%", "data-reliure": g % 4,
-				"aria-label": `${m.nom}, ${etatDe(m)}`, onclick: () => choisir(m), onfocus: () => { if (m.id !== choisi.id) choisir(m); }
-			}, h("span.dos-livre", null, m.nom), h("i.marque-page", null, present(m) ? icone("etoile") : m.etat === "pret" ? icone("plus") : null), m.favori ? h("i.aime", null, icone("coeur")) : null);
-		}) : h("p.etagere-vide", null, t("Rien ici avec ce tri."), h("button.touche.fine", { type: "button", onclick: () => filtrer({ etat: "tout", niveau: 0 }) }, t("Tout afficher"))));
-		if (neuf && !calme()) { void etagere.offsetWidth; etagere.classList.add("range"); }
-		etagere.scrollLeft = ou;
-		gonfler();
-		if (neuf) montrerLivre();
+		const l = tous().filter(passe), texte = libre() ? t("Installer toute la section") : t("Installer ce qui est allumé");
+		vider(lots, enTravail() || aPrendre(l).length ? boutonLot(l, texte, " fine") : null, libre() && !enTravail() && aPrendre(etat.modules.filter((m) => m.genre !== "interface")).length > aPrendre(l).length ? boutonLot(etat.modules.filter((m) => m.genre !== "interface"), t("Installer toute la librairie"), " fine") : null);
 	}
 
 	function tout(neuf) {
 		peindreFiltres();
-		peindreRayons();
-		peindreEtagere(neuf);
+		peindreDomaines();
+		peindrePlan(neuf);
 		peindreLots();
 		peindreFiche(neuf);
 	}
@@ -186,10 +166,8 @@ export function ouvrir(scene, [voulu]) {
 	function choisir(m) {
 		const change = m.id !== choisi.id;
 		choisi = m;
-		derniers[section] = { domaine, id: m.id };
-		[...etagere.children].forEach((l) => { const oui = l.dataset.id === m.id; l.setAttribute("aria-selected", oui); l.tabIndex = oui ? 0 : -1; });
-		gonfler();
-		montrerLivre();
+		derniers[section] = m.id;
+		tuiles().forEach((b) => marquer(b, { id: b.dataset.id }));
 		if (change) peindreFiche(true);
 	}
 
@@ -247,7 +225,7 @@ export function ouvrir(scene, [voulu]) {
 			chantier = 0;
 			await relire();
 			if (c.rate) { depeche({ genre: "alerte", texte: c.message }); return; }
-			const livre = etagere.querySelector(`[data-id="${id}"]`);
+			const livre = tuile(id);
 			if (livre) filer(livre, { x: 40, y: innerHeight * .72 }, module(id).couleur, 60);
 			depeche({ genre: "bien", texte: notionsDe(id).length ? t("« {0} » est installé.", module(id).nom) : c.message, action: notionsDe(id).length ? [t("Plonger dedans"), () => { location.hash = "#/ciel/" + id; }] : module(id).genre === "projet" ? [t("Voir le sujet"), () => { location.hash = "#/projet/" + module(id).court; }] : module(id).genre === "ctf" ? [t("Ouvrir la série"), () => { location.hash = adresseSerie(module(id)); }] : null });
 		};
@@ -267,25 +245,25 @@ export function ouvrir(scene, [voulu]) {
 		depeche({ genre: r.bien ? "info" : "alerte", texte: r.message || t("Je n'ai pas pu le retirer.") });
 	}
 
-	function rayon(cle) {
-		placer("", cle);
-		tout(true);
-		rayons.querySelector("[aria-current]").scrollIntoView({ block: "nearest", inline: "nearest" });
-	}
-
 	function changer(cle) {
 		if (cle === section) return;
 		section = cle;
-		placer(derniers[cle].id, derniers[cle].domaine);
+		placer(derniers[cle]);
+		scene.scrollTop = 0;
 		tout(true);
 		sections.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
 	}
 
-	etagere.addEventListener("pointermove", (e) => { if (e.pointerType !== "touch") gonfler(e.clientX); });
-	etagere.addEventListener("pointerleave", () => gonfler());
-	etagere.addEventListener("wheel", (e) => { if (etagere.classList.contains("longue") && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { etagere.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
-	placer(module(voulu) ? voulu : derniers[section].id, module(voulu) ? "" : derniers[section].domaine);
+	function voisine(sens, vertical) {
+		const l = tuiles().filter((b) => libre() || b.classList.contains("allume")), ici = tuile(choisi?.id);
+		if (!vertical || !ici) return l[l.indexOf(ici) + sens];
+		const r = ici.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+		return l.map((b) => { const q = b.getBoundingClientRect(); return { b, dx: Math.abs(q.left + q.width / 2 - x), dy: (q.top + q.height / 2 - y) * sens }; }).filter((v) => v.dy > 6).sort((a, b) => a.dy + a.dx * 3 - b.dy - b.dx * 3)[0]?.b;
+	}
+
+	placer(module(voulu) ? voulu : derniers[section]);
 	tout(true);
+	if (module(voulu)) tuile(voulu)?.scrollIntoView({ block: "center" });
 	peindrePlace();
 	disque(cadran, { part: etat.place / etat.limite, cote: 26 });
 
@@ -293,28 +271,27 @@ export function ouvrir(scene, [voulu]) {
 		args([id]) {
 			const m = module(id);
 			if (id in ADRESSES) changer(ADRESSES[id]);
-			else if (m && m.genre !== "interface") { section = sectionDe(m); placer(id); tout(true); }
+			else if (m && m.genre !== "interface") { section = sectionDe(m); placer(id); tout(true); tuile(id)?.scrollIntoView({ block: "center" }); }
 			return true;
 		},
 		maj() {
-			placer(choisi ? choisi.id : "", domaine);
-			const la = etagere.contains(document.activeElement), coeur = document.activeElement?.classList.contains("coeur");
+			placer(choisi ? choisi.id : "");
+			const la = plan.contains(document.activeElement), coeur = document.activeElement?.classList.contains("coeur");
 			tout();
 			peindrePlace();
-			if (la) etagere.querySelector('[aria-selected="true"]')?.focus({ preventScroll: true });
+			if (la) plan.querySelector('[aria-selected="true"]')?.focus({ preventScroll: true });
 			if (coeur) fiche.querySelector(".coeur")?.focus({ preventScroll: true });
 		},
 		fermer() { fini = true; arret && arret(); },
 		touche(e) {
 			if (e.key === "Escape") { if (panneau.hidden) return false; ouvrirDisque(false); return true; }
-			const livres = livresDe(domaine), i = livres.findIndex((m) => m.id === choisi?.id), lettre = e.key.toLowerCase();
-			const sens = { ArrowRight: 1, ArrowLeft: -1 }[e.key], haut = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-			if (sens && livres[i + sens]) { choisir(livres[i + sens]); etagere.children[i + sens].focus({ preventScroll: true }); return true; }
-			if (haut) { const l = visibles(), q = l[l.indexOf(domaine) + haut]; if (q) rayon(q); return true; }
-			if (lettre === "f") { const q = ETATS.findIndex(([cle]) => cle === filtre.etat); filtrer({ etat: ETATS[(q + 1) % ETATS.length][0] }); return true; }
+			const lettre = e.key.toLowerCase(), sens = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 1, ArrowUp: -1 }[e.key];
+			if (sens) { const b = voisine(sens, e.key === "ArrowDown" || e.key === "ArrowUp"); if (b) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest" }); } return !!b; }
+			if (lettre === "f") { const q = ETATS.findIndex(([cle]) => cle === filtre.etat); filtrer({ etat: ETATS[q + 1]?.[0] || "tout" }); return true; }
+			if (lettre === "v") { filtrer({ niveau: (filtre.niveau + 1) % 5 }); return true; }
 			if (lettre === "t") { const q = TRIS.findIndex(([cle]) => cle === filtre.tri); filtrer({ tri: TRIS[(q + 1) % TRIS.length][0] }); return true; }
 			if (lettre === "i") { ouvrirDisque(); return true; }
-			if (e.key === "Enter" && (document.activeElement.classList.contains("livre") || document.activeElement.id === "scene")) { fiche.querySelector(".touche.or")?.click(); return true; }
+			if (e.key === "Enter" && (document.activeElement.classList.contains("volume") || document.activeElement.id === "scene")) { fiche.querySelector(".touche.or")?.click(); return true; }
 			if (lettre === "c" && choisi) { aimer(); return true; }
 			if (lettre === "p") { changer(SECTIONS[(SECTIONS.findIndex(([cle]) => cle === section) + 1) % SECTIONS.length][0]); return true; }
 			if (lettre === "d") { lots.querySelector("button:not([disabled])")?.click(); return true; }

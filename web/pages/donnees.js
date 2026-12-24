@@ -61,6 +61,13 @@ export async function agir(nom, corps = {}) {
 	return r;
 }
 
+export async function ecarter(n) {
+	const r = await agir("ecarter", { id: n.id, oui: 1 });
+	if (!r.bien) return;
+	const { depeche } = await import("./panneaux.js");
+	depeche({ genre: "info", texte: t("« {0} » est mise de côté. Tu la retrouves dans son module.", n.titre), action: [t("Annuler"), () => agir("ecarter", { id: n.id, oui: r.avant === 1 ? 2 : 0 })] });
+}
+
 let sonde = 0;
 export async function sonder(attente) {
 	clearTimeout(sonde);

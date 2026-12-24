@@ -147,7 +147,7 @@ export function lettre() {
 }
 
 export function aide() {
-	const l = [["1 2 3 4 5 6 7 8", t("changer d'écran")], ["← → ↑ ↓", t("se déplacer dans l'écran")], [t("Entrée"), t("ouvrir, valider")], [t("Échap"), t("revenir en arrière")], ["/", t("rechercher partout")], ["N", t("les notifications")], ["R", t("les réglages")], ["C", t("garder un module en favori")], ["P", t("passer des modules aux projets")], ["F", t("filtrer la librairie")], ["T", t("trier la librairie, ou lancer un test")], ["I", t("voir la place utilisée")], ["?", t("cette aide")]];
+	const l = [["1 2 3 4 5", t("changer d'écran")], ["← → ↑ ↓", t("se déplacer dans l'écran")], [t("Entrée"), t("ouvrir, valider")], [t("Échap"), t("revenir en arrière")], ["/", t("rechercher partout")], ["N", t("les notifications")], ["R", t("les réglages")], ["C", t("garder un module en favori")], ["P", t("passer des modules aux projets")], ["V", t("allumer un niveau de la librairie")], ["F", t("allumer les installés, les favoris...")], ["T", t("trier la librairie, ou lancer un test")], ["I", t("voir la place utilisée")], ["?", t("cette aide")]];
 	ouvrirPanneau("aide", t("Tout au clavier"), h("dl.raccourcis", null, l.map(([a, b]) => h("div", null, h("dt", null, a.split(" ").map((k) => h("kbd", null, k))), h("dd", null, b)))));
 }
 

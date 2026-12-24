@@ -1,13 +1,13 @@
-import { h, t, tirer, icone, vider, garde } from "./outils.js";
-import { etat, installes, progres, module, notion, adresseNotion, etoiles, api } from "./donnees.js";
+import { h, t, tirer, icone, vider } from "./outils.js";
+import { etat, installes, progres, module, notion, adresseNotion, etoiles, ecarter } from "./donnees.js";
 import { monde } from "./monde.js";
-import { dechiffrer, relief, eclat } from "./effets.js";
+import { dechiffrer, relief } from "./effets.js";
 import { grandTitre } from "./titre.js";
-import { adresseDefi } from "./series.js";
+import { seance } from "./seance.js";
 import { choisirZones, enlever } from "./zones.js";
 import { titrePerso } from "./style.js";
 
-const ETIQUETTES = 6;
+const ETIQUETTES = 9;
 
 const reperes = document.getElementById("reperes");
 const toile = document.getElementById("monde");
@@ -53,17 +53,18 @@ function brancher() {
 }
 
 const tailles = new WeakMap();
-let tour = 0, bord = 0;
+let tour = 0, bord = 0, fin = 0;
 
 function placer() {
 	const large = innerWidth > 820, bas = large ? innerHeight : innerHeight * .2, poses = [];
 	if (!(tour++ % 30)) bord = large ? Math.max(0, ...[...document.querySelectorAll("#scene .titre, #scene .suite")].map((x) => x.getBoundingClientRect().right)) + 8 : 4;
+	if (tour % 30 === 1) { const l = document.querySelector("#scene .zones-liste")?.getBoundingClientRect(); fin = l && l.width ? l.left - 8 : innerWidth; }
 	const points = [...reperes.children].map((r) => ({ r, p: monde.projeter(r.dataset.id), devant: 0 })).filter((x) => x.p);
 	points.forEach((x) => { x.devant = x.p.devant + (x.r.dataset.id === vise ? 9 : x.r.style.opacity > .5 ? .15 : 0) + (x.r.dataset.vu ? .3 : 0); });
 	for (const { r, p } of points.sort((a, b) => b.devant - a.devant)) {
 		const choisi = r.dataset.id === vise, demi = tailles.get(r) || r.lastChild.offsetWidth / 2 + 6;
 		tailles.set(r, demi);
-		const cache = p.x - demi < bord || p.x + demi > innerWidth || poses.length >= ETIQUETTES || poses.some((q) => Math.abs(q.x - p.x) < q.demi + demi && Math.abs(q.y - p.y) < 62);
+		const cache = p.x - demi < bord || p.x + demi > fin || poses.length >= ETIQUETTES || poses.some((q) => Math.abs(q.x - p.x) < q.demi + demi && Math.abs(q.y - p.y) < 62);
 		const visible = p.y > bas || cache && !choisi ? 0 : Math.min(1, Math.max(0, p.devant * 5));
 		if (!visible && r.style.opacity === "0") continue;
 		if (visible > .3) poses.push({ x: p.x, y: p.y, demi });
@@ -86,30 +87,10 @@ function peindreReperes() {
 	if (ici) reperes.querySelector(`[data-id="${ici}"] a`)?.focus({ preventScroll: true });
 }
 
-const jour = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].join("-"); };
-
-function seance(boite, stats) {
-	const n = stats.exemple ? {} : { liens: stats.liens.at(-1), vues: stats.vues.at(-1), defis: stats.defis.at(-1), minutes: stats.minutes.at(-1) };
-	const reste = etat.defis.find((d) => d.etat === 1) || etat.defis.find((d) => d.etat !== 2);
-	const aSuivre = notion(etat.suite.id);
-	const taches = [
-		[t("Ouvrir un lien"), n.liens > 0 || n.vues > 0, aSuivre ? adresseNotion(aSuivre) : "#/librairie"],
-		[t("Allumer une étoile"), n.vues > 0, aSuivre ? adresseNotion(aSuivre) : "#/librairie"],
-		reste || n.defis > 0 ? [t("Trouver un drapeau"), n.defis > 0, reste ? adresseDefi(reste) : "#/ctf"] : [t("Rester dix minutes"), n.minutes >= 10, "#/stats"]
-	];
-	const faites = taches.filter((x) => x[1]).length, scellee = faites === 3, neuve = scellee && garde.lire("sceau") !== jour();
-	vider(boite,
-		h(".seance-tete", null, h("h2", null, t("Ta séance du jour")), h("small", null, `${faites}/3`)),
-		h("ul", null, taches.map(([texte, fait, lien], i) => h("li", { class: fait ? "faite" : null, "--i": i }, h("a", { href: lien }, h("i.case", { "aria-hidden": "true" }, fait ? icone("coche") : null), h("span", null, texte), fait ? h("span.pour-lecteur", null, t("fait")) : null)))),
-		scellee ? h("i", { class: "sceau" + (neuve ? " tombe" : ""), role: "img", "aria-label": t("Séance scellée") }, icone("etoile")) : null);
-	boite.classList.toggle("scellee", scellee);
-	if (neuve) { garde.ecrire("sceau", jour()); setTimeout(() => eclat(boite.querySelector(".sceau"), "#c9303a", 30), 620); }
-}
-
 export function ouvrir(scene) {
 	const titre = h("canvas.titre", { "aria-hidden": "true" });
 	const suite = h(".suite");
-	const boite = h("section.seance.plaque");
+	const boite = h("section.seance.plaque"), liste = h("nav.zones-liste", { "aria-label": t("Mes modules") });
 	brancher();
 	actif = true;
 	document.body.classList.add("planete-active");
@@ -119,8 +100,7 @@ export function ouvrir(scene) {
 	else monde.poser("accueil");
 	scene.append(h(".accueil", null,
 		h(".accueil-texte", null, h("h1.pour-lecteur", null, "Atlas des fous"), titre, h("span.beta", null, "BÊTA"), suite, boite, h("nav.portes", { "aria-label": t("Aller vers") },
-			[["librairie", "livres", t("La librairie des fous")], ["trophees", "trophee", t("Salle des trophées des fous")]].map(([ou, dessin, nom]) => h("a.touche.fine", { href: "#/" + ou }, icone(dessin), nom)),
-			h("button.touche.fine", { type: "button", "data-bulle": t("Choisir les zones"), onclick: choisirZones }, icone("planete"), t("Zones")), h("a.touche.fine", { href: "#/styles", "data-bulle": t("Changer la planète, les couleurs, l'écriture") }, icone("plume"), t("Styles"))))));
+			h("button.touche.fine", { type: "button", "data-bulle": t("Choisir les zones"), onclick: choisirZones }, icone("planete"), t("Zones")), h("a.touche.fine", { href: "#/styles", "data-bulle": t("Changer la planète, les couleurs, l'écriture") }, icone("plume"), t("Styles")))), liste));
 	const arreter = grandTitre(titre, [{ texte: "ATLAS" }, { texte: "DES FOUS", part: .62, filets: true }]);
 	const relief_ = relief(suite, 7);
 	const nommer = async () => {
@@ -139,13 +119,20 @@ export function ouvrir(scene) {
 		vider(relief_,
 			h("p", null, n ? `${m.nom} · ${n.groupe}` : t("Aucun module installé")),
 			nom,
-			h("a.touche.or", { href: n ? adresseNotion(n) : "#/librairie" }, n ? (n.etat === 1 ? t("Continuer") : t("Commencer")) : t("Ouvrir la librairie"), icone("droite")));
+			h(".rangee", null, h("a.touche.or", { href: n ? adresseNotion(n) : "#/librairie" }, n ? (n.etat === 1 ? t("Continuer") : t("Commencer")) : t("Ouvrir la librairie"), icone("droite")), n ? h("button.touche.fine", { type: "button", onclick: () => ecarter(n) }, icone("hasard"), t("Une autre")) : null));
 		dechiffrer(nom, n ? n.titre : t("Choisir mon premier module"), 420);
 	};
-	const peindreSeance = async () => { const s = await api("stats"); if (s.bien && boite.isConnected) seance(boite, s); };
+	const peindreListe = () => {
+		const l = installes(), ici = document.activeElement?.dataset?.zone, haut = liste.querySelector("div")?.scrollTop || 0;
+		liste.hidden = l.length < 2;
+		vider(liste, h("h2", null, t("Mes modules"), h("small", null, l.length)), h("div", null, [...new Set(l.map((m) => m.domaine))].map((d) => h("section", null, h("h3", null, d), l.filter((m) => m.domaine === d).map((m) => { const p = progres(m.id); return h("a", { href: "#/ciel/" + m.id, "data-zone": m.id, "--c": m.couleur || "var(--accent)", "aria-label": `${m.nom}, ${etoiles(p)}`, onpointerenter: () => { monde.montrer(m.id); viser(m.id); }, onpointerleave: () => { monde.relacher(); viser(null); }, onfocus: () => { monde.montrer(m.id); viser(m.id); }, onblur: () => { monde.relacher(); viser(null); } }, h("i", { "--p": p.part }), h("span", null, m.nom), h("small", null, `${p.faits}/${p.total}`)); })))));
+		liste.querySelector("div").scrollTop = haut;
+		if (ici) liste.querySelector(`[data-zone="${ici}"]`)?.focus({ preventScroll: true });
+	};
 	peindreSuite();
-	peindreSeance();
+	const taches = seance(boite);
 	peindreReperes();
+	peindreListe();
 	const oublier = monde.ecouter(placer);
 	let avant = etat.suite.id;
 
@@ -153,10 +140,12 @@ export function ouvrir(scene) {
 		maj() {
 			peindreReperes();
 			if (avant !== etat.suite.id) { avant = etat.suite.id; peindreSuite(); }
-			peindreSeance();
+			peindreListe();
+			taches.peindre();
 		},
 		fermer() {
 			actif = false;
+			taches.fermer();
 			document.removeEventListener("style", nommer);
 			document.body.classList.remove("planete-active");
 			viser(null);

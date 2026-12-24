@@ -83,9 +83,9 @@ export function ouvrir(scene, [mod, nom]) {
 	scribe(consigne, d.consigne, { vite: 1.3, fautes: 1 });
 
 	function peindreIndices(neuf) {
-		const reste = d.nbIndices - d.indices.length;
-		vider(indices, d.indices.length ? h("ol", null, d.indices.map((x, i) => h("li", { class: neuf && i === d.indices.length - 1 ? "neuf" : null }, x))) : null,
-			reste > 0 ? h("button.touche.fine", { type: "button", onclick: async () => { const r = await api("indice", { id }); if (r.bien) { await relire(); d = defi(id) || d; peindreIndices(true); } } }, icone("aide"), d.indices.length ? t("Un autre indice, reste {0}", reste) : t("Un indice, reste {0}", reste)) : null);
+		const vu = d.indices[0];
+		vider(indices, d.gardien ? h("p.gardien", null, icone("serrure"), h("span", null, t("Le drapeau n'est pas dans tes fichiers : c'est le gardien qui le donne. Appelle-le depuis le dossier du défi."), h("code", null, "adf gardien"))) : null,
+			vu ? h("p.indice", { class: "indice" + (neuf ? " neuf" : "") }, vu) : d.nbIndices ? h("button.touche.fine", { type: "button", onclick: async () => { const r = await api("indice", { id }); if (r.bien) { await relire(); d = defi(id) || d; peindreIndices(true); } } }, icone("aide"), t("Voir l'indice, il n'y en a qu'un")) : null);
 	}
 	peindreIndices();
 
