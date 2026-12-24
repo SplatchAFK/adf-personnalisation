@@ -5,6 +5,7 @@ import { grandTitre } from "./titre.js";
 import { eclat } from "./effets.js";
 import { teintes, explication } from "./reglages.js";
 import { disque, mo } from "./disque.js";
+import { fermer as ranger, liberer } from "./panneaux.js";
 
 const AUTRES = ["barre", "scene", "coin", "reperes", "voile"];
 let boite = null;
@@ -16,10 +17,12 @@ export async function guide(premier = false) {
 	const reponses = new Map(), chemin = [];
 	const fond = h(".guide", { role: "dialog", "aria-modal": "true", "aria-label": t("Le guide du début") }), carte = h("section.guide-carte.plaque"), points = h("ol.guide-points"), tete = h("canvas.titre", { "aria-hidden": "true" });
 	let etape = premier && etat.reglages.interface === 1 ? 2 : 0, ici = questions[0]?.id || "", arreter = () => {}, peintres = [], bloque = false;
+	ranger();
 	boite = fond;
 	AUTRES.forEach((id) => { document.getElementById(id).inert = true; });
 	document.body.classList.add("guide-ouvert");
 	fond.append(tete, carte, points);
+	if (etat.toutOuvert || !premier) fond.append(h("button.touche.fine.guide-passer", { type: "button", onclick: () => passer() }, t("Tout passer"), icone("droite")));
 	document.body.append(fond);
 
 	const fermer = () => {
@@ -31,7 +34,12 @@ export async function guide(premier = false) {
 		document.body.classList.remove("guide-ouvert");
 		fond.classList.add("part");
 		boite = null;
+		liberer();
 		setTimeout(() => fond.remove(), calme() ? 0 : 420);
+	};
+	const passer = async () => {
+		if (premier) { await api("guide", { gouts: "" }); await relire(); }
+		fermer();
 	};
 	const repeindre = () => peintres.forEach((f) => f());
 	const refaire = () => montrer(0);
@@ -139,7 +147,7 @@ export async function guide(premier = false) {
 
 	function touche(e) {
 		if (e.ctrlKey || e.metaKey || e.altKey) return;
-		const l = [...carte.querySelectorAll("button:not(:disabled)")], i = l.indexOf(document.activeElement);
+		const l = [...fond.querySelectorAll("button:not(:disabled)")], i = l.indexOf(document.activeElement);
 		if (e.key === "Tab") { e.preventDefault(); l[(i + (e.shiftKey ? -1 : 1) + l.length) % l.length]?.focus(); return; }
 		const sens = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
 		if (sens) { e.preventDefault(); l[borne(i + sens, 0, l.length - 1)]?.focus(); }

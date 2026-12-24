@@ -52,7 +52,8 @@ export function ouvrir(scene) {
 
 	function peindre() {
 		const l = [...installes()].sort((a, b) => rang(a) - rang(b)), total = l.reduce((a, m) => a + progres(m.id).total, 0), faits = l.reduce((a, m) => a + progres(m.id).faits, 0), c = conseils();
-		vider(somme, l.length ? [rouleaux(faits, { delai: 200 }), h("span", null, accord(total, "étoile allumée sur {0}", "étoiles allumées sur {0}"))] : null);
+		if (somme.dataset.vu !== `${faits}/${total}`) vider(somme, l.length ? [rouleaux(faits, { delai: 200 }), h("span", null, accord(total, "étoile allumée sur {0}", "étoiles allumées sur {0}"))] : null);
+		somme.dataset.vu = `${faits}/${total}`;
 		const suivis = projets().filter((m) => installe(m)), codes = series().filter((s) => s.installe);
 		vider(corps,
 			l.length ? reprendre() : h("section.plaque.vide-parcours", null, h("h2", null, t("Ton parcours commence ici")), h("p", null, t("Tu n'as encore aucun module à étudier. Choisis-en un juste en dessous : il s'installe tout de suite, et ses notions deviennent des étoiles à allumer.")), h("ol", null, [t("Tu installes un module, par exemple le shell."), t("Tu lis une notion, avec les meilleurs liens libres."), t("Tu allumes son étoile, et la suite s'éclaire.")].map((x) => h("li", null, x)))),

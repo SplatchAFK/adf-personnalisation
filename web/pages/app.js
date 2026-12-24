@@ -13,37 +13,49 @@ import * as testeur from "./testeur.js";
 import * as projets from "./projets.js";
 import * as stats from "./stats.js";
 import * as trophees from "./trophees.js";
+import * as styles from "./styles.js";
+import { styler } from "./style.js";
 import * as panneaux from "./panneaux.js";
 import { reglages } from "./reglages.js";
 import { guide, enGuide } from "./guide.js";
 
 const scene = document.getElementById("scene");
 const barre = document.getElementById("barre");
-const VUES = { "": accueil, librairie, ciel, cartes, parcours, defis: jours, ctf, defi: crypte, testeur, projet: projets, jour: projets, dossier: projets, stats, trophees };
+const VUES = { "": accueil, librairie, ciel, cartes, parcours, defis: jours, ctf, defi: crypte, testeur, projet: projets, jour: projets, dossier: projets, stats, trophees, styles };
 const ONGLETS = [["", "planete", "Planète"], ["librairie", "livres", "Librairie"], ["parcours", "etoile", "Mon parcours"], ["defis", "plume", "Défis du jour"], ["ctf", "drapeau", "CTF"], ["testeur", "marteau", "Le Testeur"], ["trophees", "trophee", "Trophées"], ["stats", "courbe", "Mes stats"]];
-let lance = false, courante = null, nomCourant = null, tour = 0, glisse, liens = [];
+let lance = false, courante = null, nomCourant = null, tour = 0, glisse, cloche, liens = [];
 
 const lire = () => {
 	const [nom, ...args] = location.hash.replace(/^#\/?/, "").split("/").map((x) => { try { return decodeURIComponent(x); } catch { return ""; } });
 	return [nom in VUES ? nom : "", args.filter((a) => a !== "")];
 };
 
-const PARENTS = { defi: "ctf", jour: "defis", projet: "testeur", dossier: "testeur", cartes: "parcours", ciel: "parcours" };
-const onglet = (nom) => PARENTS[nom] || nom;
+const PARENTS = { styles: "", defi: "ctf", jour: "defis", projet: "testeur", dossier: "testeur", cartes: "parcours", ciel: "parcours" };
+const onglet = (nom) => PARENTS[nom] ?? nom;
 
 function peindreBarre() {
-	const neufs = etat.avis.filter((a) => !a.lu).length;
 	glisse = h("i.glisse", { "aria-hidden": "true" });
 	liens = ONGLETS.map(([nom, dessin, texte], i) => h("a.onglet", { href: "#/" + nom, "data-nom": nom, "aria-keyshortcuts": i + 1 }, icone(dessin), h("span", null, t(texte))));
-	const outil = (nom, dessin, texte, touche, action, badge) => h("button.rond", { type: "button", "aria-label": texte, "data-bulle": texte, "data-touche": touche, "data-nom": nom, onclick: action }, icone(dessin), badge ? h("b.badge", null, badge > 9 ? "9+" : badge) : null);
+	const outil = (nom, dessin, texte, touche, action) => h("button.rond", { type: "button", "aria-label": texte, "data-bulle": texte, "data-touche": touche, "data-nom": nom, onclick: action }, icone(dessin));
+	cloche = outil("depeches", "cloche", t("Notifications"), "N", () => panneaux.depeches());
 	vider(barre,
 		h("a.marque", { href: "#/", "aria-label": "Atlas des fous" }, h("b", null, "ADF"), h("small", null, "bêta")),
 		h("nav.onglets", { "aria-label": t("Écrans") }, glisse, liens),
 		h(".outils", null,
 			outil("recherche", "loupe", t("Rechercher"), "/", () => panneaux.recherche()),
-			outil("depeches", "cloche", neufs ? t("Notifications, {0} à lire", neufs) : t("Notifications"), "N", () => panneaux.depeches(), neufs),
+			cloche,
 			outil("reglages", "roue", t("Réglages"), "R", () => reglages())));
+	sonner();
 	placerGlisse();
+}
+
+function sonner() {
+	const neufs = etat.avis.filter((a) => !a.lu).length, texte = neufs ? t("Notifications, {0} à lire", neufs) : t("Notifications");
+	if (cloche.dataset.neufs === String(neufs)) return;
+	cloche.dataset.neufs = neufs;
+	cloche.dataset.bulle = texte;
+	cloche.setAttribute("aria-label", texte);
+	vider(cloche, icone("cloche"), neufs ? h("b.badge", null, neufs > 9 ? "9+" : neufs) : null);
 }
 
 function placerGlisse() {
@@ -68,6 +80,7 @@ function habiller() {
 	monde.regler(etat.reglages, p);
 	monde.poserZones(installes().map(zoneDe));
 	r.classList.toggle("sans-planete", etat.reglages.decor !== 0);
+	styler();
 	document.dispatchEvent(new Event("teinte"));
 }
 
@@ -85,7 +98,7 @@ export async function aller() {
 		await attendre(plonge ? 420 : 170);
 		if (moi !== tour) return;
 	}
-	scene.classList.remove("part", "traverse");
+	scene.classList.remove("part", "traverse", "deja");
 	vider(scene);
 	scene.scrollTop = 0;
 	nomCourant = nom;
@@ -116,6 +129,7 @@ addEventListener("keydown", (e) => {
 		return;
 	}
 	if (e.key === "Escape") {
+		if (panneaux.ouvert()) { panneaux.quitter(); return; }
 		if (panneaux.fermer()) return;
 		if (ecrit && e.target.type !== "range") e.target.blur();
 		else if (courante && courante.touche && courante.touche(e)) return;
@@ -181,8 +195,9 @@ async function demarrer() {
 			aller();
 			return;
 		}
-		peindreBarre();
+		sonner();
 		panneaux.maj();
+		scene.classList.add("deja");
 		if (courante && courante.maj) courante.maj();
 	});
 	document.documentElement.classList.add("pret");

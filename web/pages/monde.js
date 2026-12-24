@@ -1,7 +1,7 @@
 import { borne, melange, calme, douceur } from "./outils.js";
 
 const TAU = Math.PI * 2;
-const LARGE = 256, HAUT = 128, ZONES = 16, FOCALE = 2.4;
+const LARGE = 256, HAUT = 128, ZONES = 512, FOCALE = 2.4, BOULES = 18;
 
 const SOMMET = `attribute vec2 coin; void main(){ gl_Position = vec4(coin, 0., 1.); }`;
 
@@ -23,7 +23,7 @@ float couches(vec3 x){
 const CIEL = `
 precision highp float;
 uniform vec2 taille, souris, elan;
-uniform float temps, densite;
+uniform float temps, densite, plein;
 uniform mat3 lent;
 uniform vec3 fond, clair;
 ${BRUITS}
@@ -33,8 +33,9 @@ void main(){
 	vec3 d = normalize(lent * normalize(vec3(p + normalize(fuite + .0001) * exp(-dot(fuite, fuite) * 26.) * .06 + elan, -${FOCALE.toFixed(1)})));
 	pas /= ${FOCALE.toFixed(1)};
 	float brume = couches(d * 2.1 + 3.), axe = d.y * .8 + d.x * .5 + (brume - .5) * .7, ruban = exp(-axe * axe * 9.);
-	vec3 c = fond * .55;
-	c += mix(vec3(.17, .16, .3), vec3(.3, .25, .27), ruban) * ruban * (.03 + .3 * brume * brume);
+	vec3 c = fond * mix(.55, 1., plein);
+	c += (1. - plein) * mix(vec3(.17, .16, .3), vec3(.3, .25, .27), ruban) * ruban * (.03 + .3 * brume * brume);
+	c -= plein * vec3(.07, .08, .1) * ruban * brume;
 	vec2 t = vec2(atan(d.x, -d.z) / 3.1415927, asin(clamp(d.y, -1., 1.)) / 1.5707963);
 	float large_ = sqrt(max(.05, 1. - d.y * d.y));
 	for (int k = 0; k < 3; k++) {
@@ -46,7 +47,7 @@ void main(){
 			vec2 e = abs(g - centre) * vec2(3.1415927 * large_, 1.5707963) / n / pas;
 			float sort = hacher(vec3(cote, 11.)), bat = .62 + .38 * sin(temps * (.6 + sort * 2.4) + sort * 40.);
 			float croix = k == 0 && sort > .86 ? step(min(e.x, e.y), .55) * step(max(e.x, e.y), sort > .95 ? 2.7 : 1.7) * .5 : 0.;
-			vec3 ton = sort < .16 ? vec3(.6, .76, 1.) : sort < .3 ? vec3(1., .84, .66) : clair;
+			vec3 ton = plein > .5 ? mix(fond, clair, .55) : sort < .16 ? vec3(.6, .76, 1.) : sort < .3 ? vec3(1., .84, .66) : clair;
 			c = mix(c, ton, (step(max(e.x, e.y), .62) * (k == 0 ? .95 : k == 1 ? .45 : .28) + croix) * bat);
 		}
 	}
@@ -62,15 +63,20 @@ uniform mat3 tourne;
 uniform sampler2D carte, voute;
 uniform vec3 sols[8];
 uniform vec3 fond, accent;
-uniform vec4 zones[${ZONES}];
-uniform vec4 teintes[${ZONES}];
-uniform int nombre;
+uniform sampler2D voisins, donnees;
+uniform float nombre, menue, vaste;
+uniform vec4 boules[${BOULES}];
+uniform vec3 rayons[${BOULES}], peints[${BOULES}], peau1, peau2, anneau, teinteAnneau;
+uniform float combien, habit, enPlace, portee, tendu, tour;
+uniform vec2 cadrage;
+uniform sampler2D portrait, tenture;
 
 ${BRUITS}
 vec2 lire(vec3 n, float glisse){
 	float lon = atan(n.x, n.z) + glisse, lat = -asin(clamp(n.y, -1., 1.));
 	return texture2D(carte, vec2(lon / 6.2831853, (lat + 1.5707963) / 3.1415927)).ra * 255.;
 }
+vec4 fiche(float i, float rang){ return texture2D(donnees, vec2((i + .5) / ${ZONES}., (rang + .5) / 4.)); }
 float relief(vec3 n, float pas){
 	float h = lire(n, 0.).x, f = 17., a = 30.;
 	for (int i = 0; i < 7; i++) {
@@ -91,6 +97,38 @@ vec3 rampe(float h){
 	c = mix(c, sols[6], clamp((h - 184.) / 32., 0., 1.));
 	return mix(c, sols[7], clamp((h - 216.) / 30., 0., 1.));
 }
+vec3 vetir(vec3 m){
+	float lon = atan(m.x, m.z), k = 0.;
+	if (habit > 4.5) { vec4 i = texture2D(portrait, vec2(.5 + m.x * (m.z < 0. ? -.5 : .5), .5 + m.y * .5)); return mix(peau1, i.rgb, i.a); }
+	if (habit > 3.5) k = mod(floor(lon * 3.8197) + floor(asin(clamp(m.y, -1., 1.)) * 3.8197), 2.);
+	else if (habit > 2.5) k = smoothstep(-.12, .12, sin(lon * 10.));
+	else if (habit > 1.5) k = smoothstep(.5, .54, couches(m * 2.6 + 5.));
+	return mix(peau1, peau2, k);
+}
+float pieces(vec3 o, vec3 v, float limite, float ample, out vec3 n, out vec3 teinte){
+	float mieux = limite;
+	n = vec3(0., 0., 1.);
+	teinte = vec3(0.);
+	for (int i = 0; i < ${BOULES}; i++) {
+		if (float(i) >= combien) break;
+		vec3 r = rayons[i] * ample;
+		float c = cos(boules[i].w), s = sin(boules[i].w);
+		vec3 p = o - boules[i].xyz * mix(.7, 1., ample), w = v;
+		p.xy = vec2(c * p.x + s * p.y, c * p.y - s * p.x);
+		w.xy = vec2(c * w.x + s * w.y, c * w.y - s * w.x);
+		p /= r; w /= r;
+		float a = dot(w, w), b = dot(p, w), e = b * b - a * (dot(p, p) - 1.);
+		if (e < 0.) continue;
+		float t = (-b - sqrt(e)) / a;
+		if (t <= 0. || t >= mieux) continue;
+		mieux = t;
+		vec3 q = (p + w * t) / r;
+		q.xy = vec2(c * q.x - s * q.y, s * q.x + c * q.y);
+		n = normalize(q);
+		teinte = peints[i];
+	}
+	return mieux;
+}
 float trame(vec2 p){
 	vec2 a = mod(floor(p), 2.), b = mod(floor(p / 2.), 2.);
 	return (mod(a.x * 2. + a.y * 3., 4.) * 4. + mod(b.x * 2. + b.y * 3., 4.) + .5) / 16.;
@@ -102,6 +140,7 @@ void main(){
 	float cr = cos(roulis), sr = sin(roulis);
 	vec3 d = normalize(vec3(mat2(cr, sr, -sr, cr) * q, -${FOCALE.toFixed(1)}));
 	vec3 col = texture2D(voute, gl_FragCoord.xy / taille).rgb;
+	if (tendu > 0.) col = mix(col, texture2D(tenture, .5 + (gl_FragCoord.xy / taille - .5) * cadrage).rgb, tendu);
 	if (vie > 0.) {
 		vec2 sens = normalize(vec2(-.92, -.39)), w = p - filante;
 		float long_ = dot(w, -sens), cote = abs(dot(w, vec2(sens.y, -sens.x)));
@@ -111,18 +150,21 @@ void main(){
 		vec2 sens = normalize(vec2(.9, -.28)), w = p - comete.xy;
 		float long_ = dot(w, -sens), cote = abs(dot(w, vec2(sens.y, -sens.x)));
 		float queue = step(0., long_) * exp(-long_ * 3.4) * smoothstep(.012 + long_ * .16, 0., cote) * (.55 + .7 * bruit(vec3(long_ * 26. - temps * 5., cote * 60., 2.)));
-		col += mix(vec3(.55, .85, 1.), vec3(1., .86, .6), smoothstep(0., .3, long_)) * queue * comete.z * .6;
+		col = mix(col, mix(vec3(.55, .85, 1.), vec3(1., .86, .6), smoothstep(0., .3, long_)), min(1., queue * comete.z * .6));
 		col = mix(col, vec3(1., .98, .9), step(length(w), pas * 1.9) * comete.z);
 	}
 	vec3 oeil = vec3(0., 0., loin);
 	float b = dot(oeil, d), disc = b * b - loin * loin + 1.;
 	vec3 soleil = normalize(vec3(-.6, .5, .62));
 	float bordure = length(oeil - d * b);
-	vec3 air = mix(vec3(.38, .66, 1.), sols[2], .35);
+	vec3 air = mix(vec3(.38, .66, 1.), sols[2], .35), derriere = col, marque = vec3(0.);
+	float ample = smoothstep(1.5, 2.2, loin), absent = enPlace * ample, marquee = 0.;
+	if (habit > .5) air = mix(air, peau1, .6);
 	if (disc <= 0.) {
 		vec3 cote = normalize(oeil - d * b);
 		float jour = clamp(dot(cote, soleil) * .75 + .43, 0., 1.);
 		float halo = exp(-(bordure - 1.) * 15.) * .85 + exp(-(bordure - 1.) * 4.) * .16;
+		if (habit > .5 || combien > 0.) halo *= .45;
 		col = mix(col, air, clamp(halo * jour * (1. - nuit * .5), 0., .92));
 	} else {
 		float t = -b - sqrt(disc);
@@ -132,11 +174,13 @@ void main(){
 		float h = relief(m, grain);
 		float ecart_ = mix(.012, .05, clamp((loin - 1.1) * .7, 0., 1.));
 		vec3 cote = normalize(m + (soleil * tourne) * ecart_);
-		bool mer = h < 126.;
+		bool mer = h < 126. && habit < .5;
 		float glace = abs(asin(clamp(m.y, -1., 1.))) * 100. + (h - 128.) * .16;
 		vec3 sol = rampe(h);
-		if (glace > 126.) { sol = sols[7]; mer = false; }
+		if (habit > .5) sol = vetir(m);
+		else if (glace > 126.) { sol = sols[7]; mer = false; }
 		float pente = mer ? (bruit(vec3(m * 160.) + temps * .5) - .5) * 4. * step(loin, 1.6) : h - relief(cote, grain);
+		if (habit > .5) pente *= .22;
 		float face = dot(n, soleil);
 		float jour = smoothstep(-.12, .75, face);
 		float force = jour * (1.02 + pente * mix(.03, .018, clamp(loin - 1.2, 0., 1.))) + .035;
@@ -144,33 +188,39 @@ void main(){
 		if (mer) { float miroir = max(0., dot(reflect(-soleil, n), -d)); vu += vec3(1., .94, .78) * (pow(miroir, 34.) * .62 + pow(miroir, 7.) * .13); }
 		float pole = abs(m.y), tour_ = atan(m.x, m.z);
 		float voilette = exp(-pow((pole - .9 - .025 * sin(tour_ * 5. + temps * .22)) * 24., 2.)) * (.3 + .9 * bruit(vec3(tour_ * 13., temps * .3, 3.)));
-		vu += mix(vec3(.12, .95, .55), vec3(.6, .3, 1.), smoothstep(.89, .95, pole)) * voilette * (.1 + .62 * smoothstep(.55, -.1, face)) * smoothstep(1.4, 1.9, loin);
+		vu += mix(vec3(.12, .95, .55), vec3(.6, .3, 1.), smoothstep(.89, .95, pole)) * voilette * (.1 + .62 * smoothstep(.55, -.1, face)) * smoothstep(1.4, 1.9, loin) * (habit > .5 ? 0. : 1.);
 		float sombre = smoothstep(1.75, 1.32, loin);
-		vec3 lune = mix(vec3(.2, .26, .5), fond * 2.4, .3);
-		for (int i = 0; i < ${ZONES}; i++) {
-			if (i >= nombre) break;
-			float a = acos(clamp(dot(m, zones[i].xyz), -1., 1.));
-			if (a > .43) continue;
-			a += (bruit(m * 20. + float(i) * 9.) - .5) * .045;
-			float dedans = 1. - smoothstep(.186, .186 + max(grain * 1.5, .002), a);
-			float trait = 1. - smoothstep(0., max(grain * 1.6, .0035), abs(a - .19));
-			float onde = fract(temps * .43 + float(i) * .37);
-			float cercle = (1. - smoothstep(0., max(grain * 1.5, .006), abs(a - .19 - onde * .15))) * (1. - onde);
-			float vise = teintes[i].a;
-			vec3 teinte = teintes[i].rgb;
-			lune = mix(lune, teinte, dedans * .62);
-			float lumiere = max(jour, .62);
-			float gris = dot(vu, vec3(.3, .5, .2));
-			vu = mix(vu, teinte * (gris * 1.5 + .13), dedans * (.46 + .24 * zones[i].w + .2 * vise));
-			vu += teinte * dedans * (.07 + .1 * vise) * lumiere;
-			vu = mix(vu, mix(teinte, vec3(1.), .35 + .4 * vise), trait * (.55 + .45 * vise) * lumiere);
-			vu = mix(vu, teinte, cercle * (.45 + .4 * vise) * lumiere * vitesse);
+		vec3 lune = mix(vec3(.2, .26, .5), min(fond, vec3(.14)) * 2.4, .3);
+		if (nombre > 0.) {
+			vec4 lu = texture2D(voisins, vec2(atan(m.x, m.z) / 6.2831853, (-asin(clamp(m.y, -1., 1.)) + 1.5707963) / 3.1415927));
+			float i = floor(lu.r * 255. + .5) + floor(lu.g * 255. + .5) * 256.;
+			vec4 place = fiche(i, 0.), peint = fiche(i, 1.);
+			float lon = dot(place.rg, vec2(65280., 255.)) / 65535. * 6.2831853, lat = (dot(place.ba, vec2(65280., 255.)) / 65535. - .5) * 3.1415927;
+			vec3 centre = vec3(cos(lat) * sin(lon), -sin(lat), cos(lat) * cos(lon)), teinte = peint.rgb;
+			float vise = peint.a, menu = smoothstep(1.36, 2.1, loin), large = mix(vaste, menue, menu) * (1. + .3 * vise * menu), taille_ = large / .19;
+			float a = length(m - centre);
+			if (a < large * 2.3) {
+				a += (bruit(m * 20. / taille_ + i * 9.) - .5) * .045 * taille_;
+				float dedans = 1. - smoothstep(large * .98, large * .98 + max(grain * 1.5, .002), a);
+				float trait = 1. - smoothstep(0., max(grain * 1.6, .0035), abs(a - large));
+				float onde = fract(temps * .43 + i * .37);
+				float cercle = (1. - smoothstep(0., max(grain * 1.5, .006), abs(a - large - onde * mix(.12, .8, menu) * large))) * (1. - onde);
+				lune = mix(lune, teinte, dedans * .62);
+				float lumiere = max(jour, .62);
+				float gris = dot(vu, vec3(.3, .5, .2));
+				vu = mix(vu, teinte * (gris * 1.5 + .13 + .22 * menu), dedans * (.46 + .22 * menu + .22 * fiche(i, 2.).r + .1 * vise));
+				vu += teinte * dedans * (.07 + .1 * vise) * lumiere;
+				vu = mix(vu, mix(teinte, vec3(1.), .35 + .4 * vise), trait * (.55 + .45 * vise) * lumiere);
+				vu = mix(vu, teinte, cercle * (.45 + .4 * vise) * lumiere * vitesse);
+				marque = mix(teinte, vec3(1.), trait * .5);
+				marquee = max(dedans * .85, trait);
+			}
 		}
 		float relief_ = dot(vu, vec3(.3, .5, .2));
 		vec3 nocturne = lune * (relief_ * 1.02 + .075) * (1.16 - .38 * length(p));
 		if (mer) nocturne = lune * (.2 + relief_ * .5 + pente * .06) * (1.16 - .38 * length(p));
 		vu = mix(vu, nocturne, sombre * .93);
-		float haut_ = smoothstep(1.28, 1.95, loin);
+		float haut_ = habit > .5 ? 0. : smoothstep(1.28, 1.95, loin);
 		if (haut_ > 0.) {
 			vec3 plus = normalize(m + (vec3(0., 0., 1.) * tourne) * .02);
 			float nuee = lire(plus, -derive).y + (couches(plus * 21. + derive * 3.) - .47) * 150.;
@@ -183,6 +233,33 @@ void main(){
 		vu *= 1. - nuit * (.5 + .28 * length(p));
 		float net = clamp((1. - bordure) / (pas * loin / ${FOCALE.toFixed(1)}) + .5, 0., 1.);
 		col = mix(mix(col, air, .4), vu, net);
+	}
+	if (absent > 0.) {
+		col = mix(col, derriere, absent);
+		float gros = ${FOCALE.toFixed(1)} / sqrt(loin * loin - 1.), face = cos(tour);
+		vec2 uv = q / gros / 2.3;
+		uv.x /= max(.16, abs(face)) * (face < 0. ? -1. : 1.);
+		if (max(abs(uv.x), abs(uv.y)) < .5) {
+			vec4 i = texture2D(portrait, uv + .5);
+			col = mix(col, i.rgb * (1. - nuit * .6) * (.78 + .22 * abs(face)), step(.5, i.a) * absent);
+			col = mix(col, marque, marquee * absent * step(.5, i.a));
+		}
+	} else if (ample > 0. && combien + anneau.z > 0. && bordure < portee) {
+		vec3 o = oeil * tourne, v = d * tourne, n2, te;
+		float limite = disc > 0. ? -b - sqrt(disc) : 1e4, t = pieces(o, v, limite, max(ample, .01), n2, te);
+		if (t < limite) {
+			vec3 m2 = tourne * n2;
+			float jour = smoothstep(-.35, .85, dot(m2, soleil)), eclat = pow(max(0., dot(reflect(-soleil, m2), -d)), 26.);
+			col = te * (.2 + .88 * jour) + vec3(1., .96, .86) * eclat * .22;
+			col *= 1. - nuit * (.5 + .28 * length(p));
+		}
+		if (anneau.z > 0.) {
+			float k = -o.y / v.y, rayon = length((o + v * k).xz), place = (rayon - anneau.x) / (anneau.y - anneau.x);
+			if (k > 0. && k < t && place > 0. && place < 1.) {
+				float bande = bruit(vec3(place * 22., 1., 4.)), vide = smoothstep(.03, .0, abs(place - .62));
+				col = mix(col, teinteAnneau * (.45 + .75 * bande) * (1. - nuit * .6), (.9 - vide * .8) * ample * smoothstep(0., .04, place) * smoothstep(1., .96, place));
+			}
+		}
 	}
 	if (voile > 0.) {
 		float r = length(p), angle = atan(p.y, p.x);
@@ -203,6 +280,7 @@ const SOLS = [
 	[[150, 34, 8], [226, 84, 14], [252, 164, 46], [92, 44, 38], [66, 34, 34], [46, 28, 32], [88, 70, 72], [186, 170, 166]],
 	[[34, 16, 74], [74, 40, 136], [136, 84, 190], [236, 176, 210], [184, 104, 170], [124, 62, 138], [92, 60, 112], [250, 226, 246]]
 ];
+const RIEN = { habit: 0, peaux: ["#808080", "#808080"], boules: [], anneau: null, balance: false, enPlace: false, portrait: null };
 const VITESSES = [.11, .3, 0, .045];
 
 function sculpter() {
@@ -240,20 +318,24 @@ const appliquer = (m, v) => [0, 3, 6].map((i) => m[i] * v[0] + m[i + 1] * v[1] +
 const colonnes = (m) => new Float32Array([m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]]);
 const proche = (de, vers) => de + ((vers - de + Math.PI) % TAU + TAU) % TAU - Math.PI;
 
-let gl, prog, voute, tampon, toile, lieux = {}, astres = {}, cielVu = null, cielAge = 0, zones = [], pret = false, pixel = 3;
+let gl, prog, voute, tampon, toile, lieux = {}, astres = {}, cielVu = null, cielAge = 0, zones = [], cartes = null, habits = RIEN, portee = 1, tenture = null, tapisserie = 0, vues = "", vaste = .19, aEcrire = true, pret = false, pixel = 3;
 let couleurs = { fond: [0, 0, 0], clair: [1, 1, 1], accent: [1, .7, .3] };
 let reglages = { planete: 0, vitesse: 0, sens: 0, etoiles: 0, filantes: 0, decor: 0 };
 const cam = { lon: 0, lat: .18, loin: 9, dx: 0, dy: 0, nuit: 0, voile: 0, roulis: .3, clarte: 1 };
 const elan = { lon: 0, lat: 0 };
 const souris = { x: 9, y: 9, vx: 9, vy: 9 };
-let but = "", libre = true, voyage = null, derive = 0, passage = 0, demande = true, dernier = 0, filante = { x: 0, y: 0, vie: 0, dans: 3 }, comete = { x: 0, y: 0, vie: 0, dans: 9 };
+let but = "", pose = "accueil", libre = true, voyage = null, derive = 0, passage = 0, demande = true, dernier = 0, filante = { x: 0, y: 0, vie: 0, dans: 3 }, comete = { x: 0, y: 0, vie: 0, dans: 9 };
 const ecoutes = new Set();
 
+const pres = (loin) => 1 + (loin - 1) * borne(vaste / .11, .55, 1);
 const aspect = () => innerWidth / innerHeight;
 const etroit = () => innerWidth < 820;
 
+const recul = () => 1 + (Math.min(portee, 2.1) - 1) * .72;
+
 const POSES = {
-	accueil: () => etroit() ? { loin: 3.5, dx: .12, dy: .74, nuit: 0, roulis: .3, libre: true } : { loin: 2.98, dx: Math.min(.76, aspect() * .43), dy: -.05, nuit: 0, roulis: .3, libre: true },
+	atelier: () => etroit() ? { loin: 5, dx: 0, dy: 1.1, nuit: 0, roulis: .16, libre: true } : { loin: 3.5 * recul(), dx: (aspect() + Math.min(aspect(), 1440 / innerHeight, aspect() * 1.12)) / 2 * .52, dy: -.08, nuit: 0, roulis: .16, libre: true },
+	accueil: () => etroit() ? { loin: 3.5, dx: .12, dy: .74, nuit: 0, roulis: .3, libre: true } : { loin: 2.98 * recul(), dx: Math.min(.76, aspect() * .43), dy: -.05 - (portee > 1.25 ? .06 : 0), nuit: 0, roulis: .3, libre: true },
 	horizon: () => ({ loin: 1.75, dx: .1, dy: -2.1, nuit: .28, roulis: .3, libre: true }),
 	cote: () => ({ loin: 2.1, dx: -aspect() * .98, dy: -.5, nuit: .3, roulis: .2, libre: true }),
 	ombre: () => ({ loin: 1.9, dx: aspect() * .9, dy: 1.25, nuit: .5, roulis: .5, libre: true }),
@@ -283,6 +365,63 @@ function assembler(texte, ou) {
 	return p;
 }
 
+function imager(unite, texture, large, haut, pixels) {
+	gl.activeTexture(unite);
+	gl.bindTexture(gl.TEXTURE_2D, texture);
+	gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, large, haut, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+	for (const [quoi, valeur] of [[gl.TEXTURE_WRAP_S, large === ZONES ? gl.CLAMP_TO_EDGE : gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST]]) gl.texParameteri(gl.TEXTURE_2D, quoi, valeur);
+	gl.activeTexture(gl.TEXTURE0);
+}
+
+function accrocher(unite, texture, image) {
+	gl.activeTexture(unite);
+	gl.bindTexture(gl.TEXTURE_2D, texture);
+	gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+	if (image) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+	else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+	gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+	for (const [quoi, valeur] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, quoi, valeur);
+	gl.activeTexture(gl.TEXTURE0);
+}
+
+function afficher() {
+	accrocher(gl.TEXTURE4, cartes.portrait, habits.portrait);
+	accrocher(gl.TEXTURE5, cartes.tenture, tenture);
+}
+
+const montrees = () => zones.filter((z) => !z.cache);
+
+function partager() {
+	const l = montrees(), pixels = new Uint8Array(LARGE * HAUT * 4);
+	let ecart = 9;
+	l.forEach((a, i) => l.slice(i + 1).forEach((b) => { ecart = Math.min(ecart, Math.hypot(a.v[0] - b.v[0], a.v[1] - b.v[1], a.v[2] - b.v[2])); }));
+	vaste = borne(ecart * .46, .045, .19);
+	for (let j = 0; l.length && j < HAUT; j++) for (let i = 0; i < LARGE; i++) {
+		const v = vecteur((i + .5) / LARGE * TAU, (j + .5) / HAUT * Math.PI - Math.PI / 2);
+		let mieux = 0, haut = -9;
+		for (let k = 0; k < l.length; k++) {
+			const p = v[0] * l[k].v[0] + v[1] * l[k].v[1] + v[2] * l[k].v[2];
+			if (p > haut) { haut = p; mieux = k; }
+		}
+		pixels[(j * LARGE + i) * 4] = mieux & 255;
+		pixels[(j * LARGE + i) * 4 + 1] = mieux >> 8;
+	}
+	imager(gl.TEXTURE2, cartes.voisins, LARGE, HAUT, pixels);
+}
+
+function ficher() {
+	const l = montrees(), cle = l.map((z) => z.id + z.lon + z.lat).join(), pixels = new Uint8Array(ZONES * 16);
+	if (cle !== vues) { vues = cle; partager(); }
+	l.forEach((z, i) => {
+		const lon = Math.round((z.lon % TAU + TAU) % TAU / TAU * 65535), lat = Math.round((z.lat / Math.PI + .5) * 65535);
+		pixels.set([lon >> 8, lon & 255, lat >> 8, lat & 255], i * 4);
+		pixels.set([...z.teinte, z.vise].map((x) => Math.round(borne(x, 0, 1) * 255)), (ZONES + i) * 4);
+		pixels[(ZONES * 2 + i) * 4] = Math.round(z.part * 255);
+	});
+	imager(gl.TEXTURE3, cartes.donnees, ZONES, 4, pixels);
+	aEcrire = false;
+}
+
 function preparer() {
 	prog = assembler(PEINTURE, lieux = {});
 	voute = assembler(CIEL, astres = {});
@@ -298,6 +437,10 @@ function preparer() {
 	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
 	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
 	tampon = { cadre: gl.createFramebuffer(), image: gl.createTexture() };
+	cartes = { voisins: gl.createTexture(), donnees: gl.createTexture(), portrait: gl.createTexture(), tenture: gl.createTexture() };
+	afficher();
+	vues = null;
+	aEcrire = true;
 	tendre();
 }
 
@@ -334,6 +477,7 @@ function etoiler(t) {
 	gl.uniform2f(astres.souris, souris.vx, souris.vy);
 	gl.uniform2f(astres.elan, souris.vx * .004, souris.vy * .004);
 	gl.uniform1f(astres.temps, t % 3600);
+	gl.uniform1f(astres.plein, couleurs.plein || 0);
 	gl.uniform1f(astres.densite, reglages.decor === 2 ? 2 : [.93, .82, .97][reglages.etoiles] || .93);
 	gl.uniformMatrix3fv(astres.lent, false, colonnes(mult(autourY(cam.lon * .16), autourX(-cam.lat * .3))));
 	gl.uniform3fv(astres.fond, couleurs.fond);
@@ -345,8 +489,7 @@ function etoiler(t) {
 function dessiner(t) {
 	const u1 = (n, v) => gl.uniform1f(lieux[n], v), u2 = (n, a, b) => gl.uniform2f(lieux[n], a, b);
 	const r = rotation();
-	const positions = new Float32Array(ZONES * 4), teintes = new Float32Array(ZONES * 4);
-	zones.forEach((z, i) => { positions.set([...z.v, z.part], i * 4); teintes.set([...z.teinte, z.vise], i * 4); });
+	if (aEcrire) ficher();
 	const vivant = reglages.decor === 0 && cam.loin > 1.6;
 	gl.viewport(0, 0, toile.width, toile.height);
 	etoiler(t);
@@ -369,9 +512,29 @@ function dessiner(t) {
 	gl.uniform3fv(lieux.sols, new Float32Array(SOLS[reglages.planete].flat().map((v) => v / 255)));
 	gl.uniform3fv(lieux.fond, couleurs.fond);
 	gl.uniform3fv(lieux.accent, couleurs.accent);
-	gl.uniform4fv(lieux.zones, positions);
-	gl.uniform4fv(lieux.teintes, teintes);
-	gl.uniform1i(lieux.nombre, zones.length);
+	u1("nombre", vues ? 1 : 0);
+	u1("vaste", vaste);
+	u1("menue", borne(.5 / Math.sqrt(zones.length || 1), .012, .042));
+	u1("habit", habits.habit);
+	u1("enPlace", habits.enPlace && habits.portrait ? 1 : 0);
+	u1("combien", habits.boules.length);
+	u1("portee", portee);
+	u1("tour", cam.lon);
+	gl.uniform3fv(lieux.peau1, rgb(habits.peaux[0]));
+	gl.uniform3fv(lieux.peau2, rgb(habits.peaux[1]));
+	if (habits.boules.length) {
+		gl.uniform4fv(lieux.boules, new Float32Array(habits.boules.flatMap((x) => [x.x, x.y, x.z, x.penche])));
+		gl.uniform3fv(lieux.rayons, new Float32Array(habits.boules.flatMap((x) => [x.a, x.b, x.c])));
+		gl.uniform3fv(lieux.peints, new Float32Array(habits.boules.flatMap((x) => rgb(x.teinte))));
+	}
+	gl.uniform3f(lieux.anneau, habits.anneau?.de || 0, habits.anneau?.a || 0, habits.anneau ? 1 : 0);
+	gl.uniform3fv(lieux.teinteAnneau, rgb(habits.anneau?.teinte || "#808080"));
+	u1("tendu", tenture ? tapisserie : 0);
+	if (tenture) { const k = innerWidth / innerHeight / (tenture.width / tenture.height); u2("cadrage", Math.min(1, k), Math.min(1, 1 / k)); }
+	gl.uniform1i(lieux.portrait, 4);
+	gl.uniform1i(lieux.tenture, 5);
+	gl.uniform1i(lieux.voisins, 2);
+	gl.uniform1i(lieux.donnees, 3);
 	gl.uniform1i(lieux.carte, 0);
 	gl.uniform1i(lieux.voute, 1);
 	gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -398,7 +561,8 @@ function avancer(dt, vrai) {
 		}
 	} else if (libre && !tenu) {
 		const v = calme() ? 0 : VITESSES[reglages.vitesse] * (reglages.sens ? 1 : -1);
-		cam.lon += (v + elan.lon) * dt;
+		if (habits.balance) cam.lon += elan.lon * dt + (elan.lon ? 0 : proche(0, (v ? Math.sin(dernier * .41) * .55 * Math.sign(-v) : 0) - cam.lon) * (1 - Math.exp(-dt * 1.1)));
+		else cam.lon += (v + elan.lon) * dt;
 		cam.lat = borne(cam.lat + elan.lat * dt, -1.1, 1.1);
 		if (!elan.lat) cam.lat += (.18 - cam.lat) * (1 - Math.exp(-dt * .5));
 	}
@@ -411,7 +575,11 @@ function avancer(dt, vrai) {
 	if (!calme()) derive += dt * .012;
 	if (comete.vie > 0) { comete.x += dt * .16; comete.y -= dt * .05; comete.vie -= dt * .075; }
 	else if (!calme() && !reglages.filantes && reglages.decor !== 2 && (comete.dans -= dt) < 0) comete = { x: -aspect() * (.2 + Math.random() * .9), y: .35 + Math.random() * .5, vie: 1, dans: 26 + Math.random() * 30 };
-	zones.forEach((z) => { z.vise += (z.vers - z.vise) * suite; });
+	zones.forEach((z) => {
+		if (z.vise === z.vers) return;
+		z.vise = Math.abs(z.vers - z.vise) < .01 ? z.vers : z.vise + (z.vers - z.vise) * suite;
+		aEcrire = true;
+	});
 	if (filante.vie > 0) { filante.x += dt * 1.9 * .92; filante.y -= dt * 1.9 * .39; filante.vie -= dt * 1.1; }
 	else if (!calme() && !reglages.filantes && reglages.decor !== 2 && (filante.dans -= dt) < 0)
 		filante = { x: -aspect() + Math.random() * aspect() * 1.4, y: .3 + Math.random() * .7, vie: 1, dans: 4 + Math.random() * 6 };
@@ -487,32 +655,49 @@ export const monde = {
 	regler(r, p) {
 		reglages = r;
 		const clair = rgb(p.fond).reduce((a, b) => a + b) > 1.5;
-		couleurs = { fond: clair ? [.05, .04, .08] : rgb(p.fond), clair: clair ? [.95, .92, .88] : rgb(p.clair), accent: rgb(p.accent) };
+		couleurs = { fond: rgb(p.fond), clair: rgb(p.clair), accent: rgb(p.accent), plein: clair ? 1 : 0 };
 		cielVu = null;
+		demande = true;
+	},
+	vetir(neuf) {
+		const avant = portee;
+		habits = { ...RIEN, ...neuf };
+		portee = Math.min(2.6, Math.max(habits.enPlace ? 1.15 : 1, habits.anneau?.a || 0, ...habits.boules.map((x) => Math.hypot(x.x, x.y, x.z) + Math.max(x.a, x.b, x.c) * .9)));
+		if (pret) afficher();
+		if (avant !== portee && libre && (pose === "accueil" || pose === "atelier")) partir(POSES[pose](), .9);
+		demande = true;
+	},
+	tendre(image, force = 1) {
+		tenture = image;
+		tapisserie = force;
+		if (pret) afficher();
 		demande = true;
 	},
 	poserZones(liste) {
 		zones = liste.slice(0, ZONES).map((z) => ({ ...z, v: vecteur(z.lon, z.lat), teinte: rgb(z.couleur), vise: zones.find((a) => a.id === z.id)?.vise || 0, vers: 0 }));
+		aEcrire = true;
 		demande = true;
 	},
 	viser(id) { zones.forEach((z) => { z.vers = z.id === id ? 1 : 0; }); demande = true; },
 	ecouter(f) { ecoutes.add(f); return () => ecoutes.delete(f); },
-	aller(nom, duree = 1.3) { partir(POSES[nom](), duree); },
+	aller(nom, duree = 1.3) { pose = nom; partir(POSES[nom](), duree); },
 	cadrer(id) {
 		const z = zones.find((x) => x.id === id);
-		if (z) partir({ ...POSES.accueil(), lon: z.lon + .34, lat: borne(z.lat * .7, -.5, .5) }, 1.9);
+		pose = "accueil";
+		if (habits.balance) partir(POSES.accueil(), 1.9);
+		else if (z) partir({ ...POSES.accueil(), lon: z.lon + .34, lat: borne(z.lat * .7, -.5, .5) }, 1.9);
 	},
 	plonger(id, fini) {
 		const z = zones.find((x) => x.id === id);
 		if (!z) return fini && fini();
-		partir({ lon: z.lon, lat: z.lat, loin: 1.34, dx: 0, dy: 0, nuit: .12, roulis: 0 }, 2.2, { zoom: (x) => plonge(x * x * (3 - 2 * x)), nuages: .47, fini });
+		partir({ lon: z.lon, lat: z.lat, loin: pres(1.34), dx: 0, dy: 0, nuit: .12, roulis: 0 }, 2.2, { zoom: (x) => plonge(x * x * (3 - 2 * x)), nuages: .47, fini });
 		but = id;
 	},
 	survoler(id, x, y, loin, duree = 1) {
 		const z = zones.find((a) => a.id === id);
-		if (z) partir({ lon: z.lon + x / Math.cos(z.lat), lat: z.lat + y, loin, dx: 0, dy: 0, nuit: .12, roulis: 0 }, duree);
+		if (z) partir({ lon: z.lon + x * vaste / .19 / Math.cos(z.lat), lat: z.lat + y * vaste / .19, loin: pres(loin), dx: 0, dy: 0, nuit: .12, roulis: 0 }, duree);
 	},
-	remonter(nom, fini) { partir(POSES[nom](), 1.7, { nuages: .4, sens: -1, fini }); },
+	remonter(nom, fini) { pose = nom; partir(POSES[nom](), 1.7, { nuages: .4, sens: -1, fini }); },
 	poser(nom, fini) { monde.auSol() ? monde.remonter(nom, fini) : monde.aller(nom); },
 	montrer(id) {
 		const z = zones.find((x) => x.id === id);
@@ -540,8 +725,8 @@ export const monde = {
 		const k = -b - Math.sqrt(disc), v = [d[0] * k, d[1] * k, cam.loin + d[2] * k], r = rotation();
 		const m = [0, 1, 2].map((i) => r[i] * v[0] + r[i + 3] * v[1] + r[i + 6] * v[2]);
 		let mieux = null, angle = 9;
-		zones.forEach((z) => { const a = Math.acos(borne(m[0] * z.v[0] + m[1] * z.v[1] + m[2] * z.v[2], -1, 1)); if (a < angle) { angle = a; mieux = z; } });
-		return { zone: mieux && mieux.id, angle };
+		montrees().forEach((z) => { const a = Math.acos(borne(m[0] * z.v[0] + m[1] * z.v[1] + m[2] * z.v[2], -1, 1)); if (a < angle) { angle = a; mieux = z; } });
+		return { zone: mieux && angle < .085 ? mieux.id : null, angle };
 	},
 	tenir() { tenu = true; elan.lon = elan.lat = 0; demande = true; },
 	tirer(dx, dy, dt) {

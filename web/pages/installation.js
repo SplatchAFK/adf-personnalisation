@@ -49,11 +49,12 @@ export async function installerLot(liste, nom) {
 }
 
 export function boutonLot(liste, texte, classe = "") {
-	const l = aPrendre(liste), poids = l.reduce((a, m) => a + (m.taille || 0), 0);
-	if (!l.length && !enTravail()) return null;
+	const restants = () => aPrendre(liste.map((m) => module(m.id) || m));
+	if (!restants().length && !enTravail()) return null;
 	const niveau = h("i.niveau"), mots = h("span"), b = h("button.touche.lot" + classe, { type: "button", onclick: () => { installerLot(liste, texte); peindre(); } }, niveau, mots);
 	const peindre = () => {
-		const a = avancement(), va = enTravail();
+		const a = avancement(), va = enTravail(), l = restants(), poids = l.reduce((x, m) => x + (m.taille || 0), 0);
+		if (!va && !l.length) { b.remove(); return; }
 		b.classList.toggle("travaille", va);
 		b.disabled = va;
 		b.style.setProperty("--p", a.part);

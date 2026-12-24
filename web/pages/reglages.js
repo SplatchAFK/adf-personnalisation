@@ -115,6 +115,7 @@ export function reglages(voulu) {
 			choix(t("Langue"), t("La langue des menus. Les notions restent en français."), "langue", ["fr", "en"], ["Français", "English"]),
 			choix(t("Mises à jour"), t("Comment recevoir les nouvelles versions."), "maj", ["demander", "auto", "jamais"], [t("Me demander avant"), t("Automatiques"), t("Ne pas chercher")])]],
 		["couleurs", "plume", t("Couleurs"), () => [
+			groupe(t("L'atelier des styles"), t("La planète, les couleurs, l'écriture, tes images : tout se change au même endroit."), h("a.touche.or", { href: "#/styles", onclick: () => fermer() }, icone("plume"), t("Ouvrir l'atelier"))),
 			groupe(t("Le thème"), t("Il change tout : la page, la planète et le terminal."), teintes(peintres)),
 			choix(t("Couleur forte"), t("La couleur du titre, des touches et de la sélection."), "accent", ["theme", "or", "bleu", "vert", "rose", "rouge", "violet", "blanc"], [t("Celle du thème"), t("Or"), t("Bleu"), t("Vert"), t("Rose"), t("Rouge"), t("Violet"), t("Blanc")], (v) => h("i", { class: "pastille " + v }))]],
 		["ciel", "etoile", t("Planète et ciel"), () => [

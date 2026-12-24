@@ -5,8 +5,10 @@ import { dechiffrer, relief } from "./effets.js";
 import { machine } from "./machine.js";
 import { boutonLot, installerLot, enTravail, prenable } from "./installation.js";
 import { series, serieDe, partSerie, partiesDe, prochainDe, adresseSerie, adresseDefi, embleme, crans } from "./series.js";
-import { carteLabo } from "./labo.js";
+import { carteHome } from "./home.js";
 import { mo } from "./disque.js";
+import { reprendre } from "./crypte.js";
+import { tutoriel } from "./tutoriel.js";
 
 const TOUS = "";
 let theme = TOUS;
@@ -27,14 +29,14 @@ function accueil(scene) {
 	const regle = h("details.regle-ctf", { open: !etat.defis.some((d) => d.etat === 2) }, h("summary", null, t("Comment ça marche ?")), h("ol", null,
 		h("li", null, t("Chaque défi cache un drapeau. Il ressemble toujours à ceci :"), " ", h("code", null, "flag_des_fous{...}")),
 		h("li", null, t("Tu reçois des fichiers. Tu les ouvres dans un vrai terminal, avec les outils que tu veux.")),
-		h("li", null, t("Bloqué ? Chaque défi a des indices, et les notions qui servent."))));
-	scene.append(h(".hub.ctf-page", null, h("header", null, h("h1", null, t("Les CTF")), somme, haut), regle, themes, grille, carteLabo()));
+		h("li", null, t("Bloqué ? Chaque défi a des indices, et les notions qui servent."))), h("a.touche.fine", { href: "#/ctf/tuto" }, t("Refaire le tuto"), icone("droite")));
+	scene.append(h(".hub.ctf-page", null, h("header", null, h("h1", null, t("Les CTF")), somme, haut), regle, themes, grille, carteHome()));
 	function peindre() {
 		const l = series(), noms = [...new Set(l.map((s) => s.rayon))].sort((a, b) => a.localeCompare(b));
 		if (theme && !noms.includes(theme)) theme = TOUS;
 		const total = etat.defis.length, faits = etat.defis.filter((d) => d.etat === 2).length;
 		vider(somme, h("span", null, faits), h("span", null, total ? accord(total, "drapeau sur {0}", "drapeaux sur {0}") : t("drapeau pour l'instant")));
-		vider(haut, boutonLot(l, t("Installer tous les CTF")));
+		if (!enTravail() || !haut.firstChild) vider(haut, boutonLot(l, t("Installer tous les CTF")));
 		vider(themes, [TOUS, ...noms].map((n) => h("button", { type: "button", "aria-pressed": n === theme, onclick: () => { theme = n; peindre(); themes.querySelector('[aria-pressed="true"]').focus({ preventScroll: true }); } }, n || t("Tout"), h("small", null, n ? l.filter((s) => s.rayon === n).length : l.length))));
 		vider(grille, l.filter((s) => !theme || s.rayon === theme).sort((a, b) => a.niveau - b.niveau).map(carteSerie));
 	}
@@ -99,6 +101,8 @@ function serie(scene, id) {
 }
 
 export function ouvrir(scene, [nom]) {
+	if (nom === "tuto") return tutoriel(scene, () => { location.hash = "#/ctf"; });
+	if (!etat.reglages.tuto) return tutoriel(scene, reprendre);
 	monde.poser(document.documentElement.dataset.nuit === "non" ? "petit" : "ombre");
 	const s = nom && serieDe(nom);
 	if (nom && !s) setTimeout(() => { location.hash = "#/ctf"; });

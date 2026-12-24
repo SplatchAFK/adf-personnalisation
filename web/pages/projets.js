@@ -3,6 +3,7 @@ import { etat, module, notion, adresseNotion, projets, installe, api, relire, so
 import { monde } from "./monde.js";
 import { dechiffrer, eclat, copier, secouer } from "./effets.js";
 import { depeche } from "./panneaux.js";
+import { accueillirDrapeau } from "./porte.js";
 
 export const adresseProjet = (m) => `#/projet/${m.court}`;
 export const adresseDossier = (chemin) => "#/dossier/" + encodeURIComponent(chemin);
@@ -105,6 +106,13 @@ function etabli(scene, { cle, valeur, nom, parent, retour, fiche }) {
 		if (r.bien) lire();
 	}
 
+	const partir = accueillirDrapeau(actions, (recu) => {
+		const champ = actions.querySelector("input");
+		if (!vu?.drapeau || !champ || !recu) return;
+		champ.value = `flag_des_fous{${recu}}`;
+		proposer(champ);
+	});
+
 	async function proposer(champ) {
 		if (!champ.value.trim()) return;
 		const r = await api("drapeau-jour", { ...quoi, reponse: champ.value.trim() });
@@ -159,7 +167,7 @@ function etabli(scene, { cle, valeur, nom, parent, retour, fiche }) {
 	return {
 		args: ([x]) => x === valeur || x === fiche?.().court,
 		maj() { if (vu && !suivi && !actions.contains(document.activeElement)) lire(); },
-		fermer() { ferme = true; },
+		fermer() { ferme = true; partir(); },
 		touche(e) {
 			if (e.key.toLowerCase() === "t" && vu?.commence && !vu.drapeau) { tester(); return true; }
 			if (e.key === "Enter" && vu && !vu.commence && !/^(A|BUTTON)$/.test(document.activeElement.tagName)) { commencer(); return true; }

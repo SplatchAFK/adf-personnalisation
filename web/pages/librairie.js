@@ -89,11 +89,14 @@ export function ouvrir(scene, [voulu]) {
 			const l = livresDe(d), la = l.filter(present).length;
 			return h("button", { type: "button", class: seule ? "seule" : null, disabled: !l.length, "aria-current": d === domaine ? "true" : null, onclick: () => rayon(d) }, h("span", null, nomDe(d)), h("small", null, la ? h("b", null, icone("etoile"), la) : null, h("span", null, l.length)));
 		};
+		const haut = rayons.scrollTop, cote = rayons.scrollLeft;
 		vider(rayons, bouton(TOUT, true), liste.flatMap((d, i) => {
 			const famille = d.split("/")[0], seule = liste.filter((x) => x.split("/")[0] === famille).length < 2;
 			const tete = !seule && (!i || liste[i - 1].split("/")[0] !== famille) ? [h("h3", null, famille)] : [];
 			return [...tete, bouton(d, seule)];
 		}));
+		rayons.scrollTop = haut;
+		rayons.scrollLeft = cote;
 	}
 
 	function peindrePlace() {
@@ -131,6 +134,7 @@ export function ouvrir(scene, [voulu]) {
 			ajouter(l.filter((m) => m.domaine === famille), t("Installer tout {0}", famille));
 		}
 		ajouter(etat.modules.filter((m) => m.genre !== "interface"), t("Installer toute la librairie"));
+		if (enTravail() && lots.querySelector(".travaille")) return;
 		vider(lots, enTravail() ? boutonLot(l, "", " fine") : tetes.map((x) => x.b));
 	}
 
@@ -154,6 +158,7 @@ export function ouvrir(scene, [voulu]) {
 		rangee = vue;
 		if (titre.textContent !== nomDe(domaine)) dechiffrer(titre, nomDe(domaine));
 		etagere.classList.toggle("longue", livres.length > 18);
+		etagere.classList.remove("range");
 		vider(etagere, livres.length ? livres.map((m, i) => {
 			const g = graine(m.id);
 			return h("button.livre", {
@@ -162,7 +167,7 @@ export function ouvrir(scene, [voulu]) {
 				"aria-label": `${m.nom}, ${etatDe(m)}`, onclick: () => choisir(m), onfocus: () => { if (m.id !== choisi.id) choisir(m); }
 			}, h("span.dos-livre", null, m.nom), h("i.marque-page", null, present(m) ? icone("etoile") : m.etat === "pret" ? icone("plus") : null), m.favori ? h("i.aime", null, icone("coeur")) : null);
 		}) : h("p.etagere-vide", null, t("Rien ici avec ce tri."), h("button.touche.fine", { type: "button", onclick: () => filtrer({ etat: "tout", niveau: 0 }) }, t("Tout afficher"))));
-		if (neuf && !calme()) { etagere.classList.remove("range"); void etagere.offsetWidth; etagere.classList.add("range"); }
+		if (neuf && !calme()) { void etagere.offsetWidth; etagere.classList.add("range"); }
 		etagere.scrollLeft = ou;
 		gonfler();
 		if (neuf) montrerLivre();

@@ -16,7 +16,9 @@ La page s'ouvre toute seule. Tu peux aussi l'ouvrir depuis l'accueil, avec « Ou
 | Planète | Seule dans le vide. Attrape-la, lance-la, clique dessus : tu plonges dans le ciel de la zone la plus proche |
 | Mon parcours | Tes notions en constellations. Une notion comprise allume son étoile |
 | La librairie des fous | Les modules sur des étagères, à installer un par un, par domaine, ou tous d'un coup |
-| Les défis | Les défis du jour, les 12 séries de CTF, et un petit terminal pour commencer |
+| Les défis | Les défis du jour, les 13 séries de CTF, et un petit terminal pour commencer |
+| Ton Home des fous | Ton dossier à toi, avec un vrai terminal |
+| Les styles | La planète, les couleurs, l'écriture et le fond, avec le module `styles` |
 | La salle des trophées | Une montagne qui grandit avec ce que tu réussis |
 | Mes stats | Ton année, ton rythme et tes sources |
 

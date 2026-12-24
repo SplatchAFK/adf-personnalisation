@@ -1,6 +1,6 @@
 import { t, accord } from "./outils.js";
 
-export const etat = { modules: [], notions: [], defis: [], avis: [], themes: [], palette: [], pieces: [], conseils: [], reglages: {}, suite: {}, chantier: {}, juge: {} };
+export const etat = { modules: [], notions: [], defis: [], avis: [], themes: [], palette: [], pieces: [], conseils: [], reglages: {}, style: {}, suite: {}, chantier: {}, juge: {} };
 const ecouteurs = new Set();
 let cle = "";
 let perdu = false;
@@ -18,6 +18,8 @@ export function prendreCle() {
 	}
 	return cle !== "";
 }
+
+export const chercher = (chemin) => fetch("/api/" + chemin, { headers: { "X-Cle": cle }, cache: "no-store" });
 
 export async function api(chemin, corps) {
 	try {
@@ -110,7 +112,7 @@ export function constellations(id) {
 }
 
 export const etoiles = (p) => t("{0} sur {1}", p.faits, p.total);
-export const zoneDe = (m) => { const [lon, lat] = m.repere.split(" ").map(Number); return { id: m.id, lon, lat, couleur: m.couleur || etat.palette[0].accent, part: progres(m.id).part }; };
+export const zoneDe = (m) => { const [lon, lat] = m.repere.split(" ").map(Number); return { id: m.id, lon, lat, couleur: m.couleur || etat.palette[0].accent, part: progres(m.id).part, cache: m.cache }; };
 export const adresseNotion = (n) => {
 	const g = constellations(n.module).findIndex((x) => x.notions.some((y) => y.id === n.id));
 	return `#/ciel/${n.module}/${g + 1}/${n.id.split("/")[1]}`;

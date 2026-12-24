@@ -8,6 +8,7 @@ const pile = document.getElementById("depeches");
 const coin = document.getElementById("coin");
 let ici = null, rappel = null, calmes = false, vues = null, retour = null;
 const attente = [];
+const occupe = () => calmes || document.body.classList.contains("guide-ouvert");
 
 export const ouvert = () => !!ici;
 
@@ -20,15 +21,20 @@ export function fermer() {
 	p.classList.remove("ouvert");
 	voile.classList.remove("ouvert");
 	setTimeout(() => { if (!ici) vider(voile); }, calme() ? 0 : 240);
+	if (history.state && history.state.panneau) history.replaceState(null, "");
 	if (retour && retour.isConnected) retour.focus({ preventScroll: true });
 	return true;
 }
 
+export const quitter = () => { ici && history.state && history.state.panneau ? history.back() : fermer(); };
+addEventListener("popstate", (e) => { if (ici && !(e.state && e.state.panneau)) fermer(); });
+
 export function ouvrirPanneau(nom, titre, contenu, refaire) {
 	if (ici && ici.dataset.nom === nom) { fermer(); return null; }
 	retour = document.activeElement;
-	const p = h("section.panneau", { "data-nom": nom, role: "dialog", "aria-modal": "true", "aria-label": titre }, h("header", null, h("h2", null, titre), h("button.rond", { type: "button", "aria-label": t("Fermer"), "data-touche": "Échap", onclick: fermer }, icone("croix"))), contenu);
+	const p = h("section.panneau", { "data-nom": nom, role: "dialog", "aria-modal": "true", "aria-label": titre }, h("header", null, h("h2", null, titre), h("button.rond", { type: "button", "aria-label": t("Fermer"), "data-touche": "Échap", onclick: quitter }, icone("croix"))), contenu);
 	vider(voile, p);
+	if (!ici && !(history.state && history.state.panneau)) history.pushState({ panneau: 1 }, "");
 	ici = p;
 	rappel = refaire || null;
 	void p.offsetWidth;
@@ -43,12 +49,12 @@ export function ouvrirPanneau(nom, titre, contenu, refaire) {
 	(p.querySelector("[autofocus]") || p.querySelector("button")).focus({ preventScroll: true });
 	return p;
 }
-voile.addEventListener("pointerdown", (e) => { if (e.target === voile) fermer(); });
+voile.addEventListener("pointerdown", (e) => { if (e.target === voile) quitter(); });
 
 const DESSINS = { bien: "etoile", alerte: "croix", info: "lettre" };
 
 export function depeche({ genre = "info", texte, action, cle }) {
-	if (calmes && genre !== "alerte") { attente.push({ genre, texte, action, cle }); return; }
+	if (occupe() && genre !== "alerte") { attente.push({ genre, texte, action, cle }); return; }
 	const partir = (sens = 1) => {
 		if (!d.isConnected || d.classList.contains("part")) return;
 		clearTimeout(minuteur);
@@ -57,7 +63,7 @@ export function depeche({ genre = "info", texte, action, cle }) {
 		setTimeout(() => { d.remove(); ranger(); }, calme() ? 0 : 260);
 	};
 	const d = h("div", { class: "depeche " + genre }, h("i.dessin", null, icone(DESSINS[genre] || "lettre")), h("p", null, texte),
-		action ? h("button.touche.fine", { type: "button", onclick: () => { partir(); action[1](); } }, action[0]) : null,
+		action && !document.body.classList.contains("guide-ouvert") ? h("button.touche.fine", { type: "button", onclick: () => { partir(); action[1](); } }, action[0]) : null,
 		h("button.rond", { type: "button", "aria-label": t("Ranger"), onclick: () => { if (cle) agir("avis", { cle, action: "lu" }); partir(); } }, icone("croix")));
 	let minuteur = setTimeout(partir, 7000);
 	d.addEventListener("pointerenter", () => clearTimeout(minuteur));
@@ -76,13 +82,15 @@ function ranger() {
 	l.slice(5).forEach((d) => d.remove());
 }
 
+export const liberer = () => { if (!occupe()) attente.splice(0).slice(-3).forEach((d) => depeche(d)); };
+
 export function concentrer(oui) {
 	calmes = oui;
 	document.body.classList.toggle("concentre", oui);
-	if (!oui) attente.splice(0).slice(-3).forEach((d) => depeche(d));
+	liberer();
 }
 
-const LIEUX = { librairie: "#/librairie", modules: "#/librairie", parcours: "#/parcours", defis: "#/ctf", jour: "#/defis", projets: "#/testeur", stats: "#/stats" };
+const LIEUX = { librairie: "#/librairie", modules: "#/librairie", parcours: "#/parcours", defis: "#/ctf", jour: "#/defis", projets: "#/testeur", stats: "#/stats", trophees: "#/trophees" };
 function destination(a) {
 	if (a.aller === "nouveautes") return () => lettre();
 	if (a.aller === "reglages") return () => { fermer(); reglages("demarrage"); };

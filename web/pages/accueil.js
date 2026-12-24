@@ -4,6 +4,10 @@ import { monde } from "./monde.js";
 import { dechiffrer, relief, eclat } from "./effets.js";
 import { grandTitre } from "./titre.js";
 import { adresseDefi } from "./series.js";
+import { choisirZones, enlever } from "./zones.js";
+import { titrePerso } from "./style.js";
+
+const ETIQUETTES = 6;
 
 const reperes = document.getElementById("reperes");
 const toile = document.getElementById("monde");
@@ -31,14 +35,14 @@ function brancher() {
 			if (d.annule || d.loin > 5) return;
 			const p = monde.toucher(d.ev.clientX, d.ev.clientY);
 			if (p && p.zone) plonger(p.zone);
-			else if (p) location.hash = "#/librairie";
+			else if (p && !reperes.children.length) location.hash = "#/librairie";
 		}
 	});
 	toile.addEventListener("pointermove", (e) => {
 		if (!actif || e.buttons) return;
 		const p = monde.toucher(e.clientX, e.clientY);
 		viser(p ? p.zone : null);
-		toile.classList.toggle("sur-planete", !!p);
+		toile.classList.toggle("sur-planete", !!p && !reperes.children.length);
 	});
 	toile.addEventListener("pointerleave", () => { if (actif) viser(null); });
 	toile.addEventListener("wheel", (e) => {
@@ -57,9 +61,11 @@ function placer() {
 	const points = [...reperes.children].map((r) => ({ r, p: monde.projeter(r.dataset.id), devant: 0 })).filter((x) => x.p);
 	points.forEach((x) => { x.devant = x.p.devant + (x.r.dataset.id === vise ? 9 : x.r.style.opacity > .5 ? .15 : 0) + (x.r.dataset.vu ? .3 : 0); });
 	for (const { r, p } of points.sort((a, b) => b.devant - a.devant)) {
-		if (!tailles.get(r)) tailles.set(r, r.lastChild.offsetWidth / 2 + 6);
-		const demi = tailles.get(r), cache = p.x - demi < bord || p.x + demi > innerWidth || poses.some((q) => Math.abs(q.x - p.x) < q.demi + demi && Math.abs(q.y - p.y) < 62);
-		const visible = p.y > bas || cache && r.dataset.id !== vise ? 0 : Math.min(1, Math.max(0, p.devant * 5));
+		const choisi = r.dataset.id === vise, demi = tailles.get(r) || r.lastChild.offsetWidth / 2 + 6;
+		tailles.set(r, demi);
+		const cache = p.x - demi < bord || p.x + demi > innerWidth || poses.length >= ETIQUETTES || poses.some((q) => Math.abs(q.x - p.x) < q.demi + demi && Math.abs(q.y - p.y) < 62);
+		const visible = p.y > bas || cache && !choisi ? 0 : Math.min(1, Math.max(0, p.devant * 5));
+		if (!visible && r.style.opacity === "0") continue;
 		if (visible > .3) poses.push({ x: p.x, y: p.y, demi });
 		r.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px)`;
 		r.style.opacity = visible;
@@ -68,15 +74,16 @@ function placer() {
 }
 
 function peindreReperes() {
-	vider(reperes, installes().map((m) => {
+	const ici = document.activeElement?.closest?.(".repere")?.dataset.id;
+	vider(reperes, installes().filter((m) => !m.cache).map((m) => {
 		const p = progres(m.id);
-		return h("a.repere", {
-			href: "#/ciel/" + m.id, "data-id": m.id, "data-vu": p.faits || null, "--c": m.couleur || "var(--accent)",
-			"aria-label": t("Plonger dans {0}, {1}", m.nom, etoiles(p)),
-			onpointerenter: () => viser(m.id), onpointerleave: () => viser(null),
-			onfocus: () => { viser(m.id); monde.montrer(m.id); }, onblur: () => { viser(null); monde.relacher(); }
-		}, h("i.tige"), h("span.etiquette", null, h("b", null, m.nom), h("small", null, etoiles(p))));
+		return h(".repere", { "data-id": m.id, "data-vu": p.faits || null, "--c": m.couleur || "var(--accent)", pose: { opacity: 0 }, onpointerenter: () => viser(m.id), onpointerleave: () => viser(null) },
+			h("i.tige"),
+			h(".etiquette", null,
+				h("a", { href: "#/ciel/" + m.id, "aria-label": t("Plonger dans {0}, {1}", m.nom, etoiles(p)), onfocus: () => { viser(m.id); monde.montrer(m.id); }, onblur: () => { viser(null); monde.relacher(); } }, h("b", null, m.nom), h("small", null, etoiles(p))),
+				h("button.oter", { type: "button", "aria-label": t("Enlever {0} de la carte", m.nom), "data-bulle": t("Enlever de la carte"), onclick: () => enlever(m.id) }, icone("croix"))));
 	}));
+	if (ici) reperes.querySelector(`[data-id="${ici}"] a`)?.focus({ preventScroll: true });
 }
 
 const jour = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].join("-"); };
@@ -112,9 +119,19 @@ export function ouvrir(scene) {
 	else monde.poser("accueil");
 	scene.append(h(".accueil", null,
 		h(".accueil-texte", null, h("h1.pour-lecteur", null, "Atlas des fous"), titre, h("span.beta", null, "BÊTA"), suite, boite, h("nav.portes", { "aria-label": t("Aller vers") },
-			[["librairie", "livres", t("La librairie des fous")], ["trophees", "trophee", t("Salle des trophées des fous")]].map(([ou, dessin, nom]) => h("a.touche.fine", { href: "#/" + ou }, icone(dessin), nom))))));
+			[["librairie", "livres", t("La librairie des fous")], ["trophees", "trophee", t("Salle des trophées des fous")]].map(([ou, dessin, nom]) => h("a.touche.fine", { href: "#/" + ou }, icone(dessin), nom)),
+			h("button.touche.fine", { type: "button", "data-bulle": t("Choisir les zones"), onclick: choisirZones }, icone("planete"), t("Zones")), h("a.touche.fine", { href: "#/styles", "data-bulle": t("Changer la planète, les couleurs, l'écriture") }, icone("plume"), t("Styles"))))));
 	const arreter = grandTitre(titre, [{ texte: "ATLAS" }, { texte: "DES FOUS", part: .62, filets: true }]);
 	const relief_ = relief(suite, 7);
+	const nommer = async () => {
+		const mien = await titrePerso();
+		if (!titre.isConnected) return;
+		titre.parentNode.querySelector(".titre-mien")?.remove();
+		titre.hidden = !!mien;
+		if (mien) titre.after(mien);
+	};
+	nommer();
+	document.addEventListener("style", nommer);
 
 	const peindreSuite = () => {
 		const n = notion(etat.suite.id), m = n && module(n.module);
@@ -140,6 +157,7 @@ export function ouvrir(scene) {
 		},
 		fermer() {
 			actif = false;
+			document.removeEventListener("style", nommer);
 			document.body.classList.remove("planete-active");
 			viser(null);
 			oublier();
@@ -147,6 +165,7 @@ export function ouvrir(scene) {
 			vider(reperes);
 		},
 		touche(e) {
+			if (e.key === "Delete" && vise) { enlever(vise); return true; }
 			if (e.key === "ArrowLeft" || e.key === "ArrowRight") { monde.pousser(e.key === "ArrowLeft" ? -1 : 1); return true; }
 			return false;
 		}
