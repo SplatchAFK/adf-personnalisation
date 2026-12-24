@@ -1322,11 +1322,11 @@ body:not([data-vue="accueil"]) .marque small { display: none; }
 .tamise .volume.allume { background: color-mix(in srgb, var(--c) 26%, transparent); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--c) 70%, transparent); }
 .tamise .volume.allume[aria-selected="true"] { background: color-mix(in srgb, var(--c) 46%, var(--choisi)); box-shadow: inset 0 0 0 3px var(--c); }
 .tamise .rayon:not(:has(.allume)) h3 { opacity: .35; }
-.en-livres .rayons { --rang: 224px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px 14px; }
+.en-livres .rayons { --rang: 268px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px 14px; }
 .en-livres .rayon { flex: 1 1 auto; max-width: 100%; padding: 0; background: linear-gradient(transparent, color-mix(in srgb, var(--fond) 60%, transparent)); box-shadow: none; }
 .en-livres .rayon h3 { padding: 4px 6px 8px; font-size: .8rem; text-shadow: 0 2px 0 var(--fond); }
 .en-livres .rayon ul { columns: auto; display: flex; flex-wrap: wrap; padding: 0 8px; background: linear-gradient(transparent calc(100% - 16px), #a7743a calc(100% - 16px) calc(100% - 12px), #7b5226 calc(100% - 12px) calc(100% - 5px), #4b2f17 calc(100% - 5px)) 0 0/100% var(--rang); }
-.en-livres .rayon li { display: flex; align-items: flex-end; width: 44px; height: var(--rang); padding: 0 2px 16px; }
+.en-livres .rayon li { display: flex; align-items: flex-end; width: 60px; height: var(--rang); padding: 0 2px 16px; }
 .en-livres .volume { --e: #1c1009; display: grid; grid-template-rows: 16px minmax(0, 1fr) auto; justify-items: center; align-items: center; gap: 4px; width: 100%; height: var(--ht); min-height: 0; padding: 19px 1px 15px; color: var(--e); background: linear-gradient(90deg, rgba(255, 255, 255, .32) 0 3px, transparent 3px calc(100% - 4px), rgba(0, 0, 0, .3) calc(100% - 4px)), var(--c); box-shadow: 0 -3px 0 color-mix(in srgb, var(--c) 48%, #000); }
 .en-livres .volume::before, .en-livres .volume::after { content: ""; position: absolute; left: 0; right: 0; height: 5px; background: rgba(0, 0, 0, .26); box-shadow: 0 2px 0 rgba(255, 255, 255, .18); pointer-events: none; }
 .en-livres .volume::before { top: 8px; }
@@ -1335,11 +1335,11 @@ body:not([data-vue="accueil"]) .marque small { display: none; }
 .en-livres [data-reliure="2"].volume::after { height: 9px; bottom: 3px; }
 .en-livres [data-reliure="3"].volume::before { height: 10px; top: 5px; background: repeating-linear-gradient(90deg, rgba(0, 0, 0, .3) 0 4px, transparent 4px 8px); }
 .en-livres .volume .tranche { display: none; }
-.en-livres .volume > span:not(.crans) { grid-row: 2; max-width: 38px; max-height: 100%; writing-mode: vertical-rl; transform: rotate(180deg); overflow: hidden; text-align: center; white-space: normal; font: 700 .76rem/1.12 var(--titre); }
+.en-livres .volume > span:not(.crans) { grid-row: 2; max-width: 54px; max-height: 100%; writing-mode: vertical-rl; transform: rotate(180deg); overflow: hidden; text-align: center; white-space: normal; font: 700 1.02rem/1.14 var(--titre); letter-spacing: .01em; }
 .en-livres .volume .marque-page { grid-row: 1; justify-items: center; color: inherit; }
 .en-livres .volume .aime { position: absolute; top: -9px; right: -2px; }
 .en-livres .volume .crans { grid-row: 3; display: flex; gap: 2px; }
-.en-livres .volume .crans i { width: 5px; height: 6px; background: none; box-shadow: 0 0 0 1px var(--e); }
+.en-livres .volume .crans i { width: 7px; height: 7px; background: none; box-shadow: 0 0 0 1px var(--e); }
 .en-livres .volume .crans .plein { background: var(--e); }
 .en-livres .volume[data-etat="bientot"] { --e: var(--doux); background: linear-gradient(90deg, color-mix(in srgb, var(--c) 32%, transparent) 0 3px, transparent 3px), color-mix(in srgb, var(--c) 15%, var(--panneau)); }
 .en-livres .volume:hover { transform: translateY(-8px); }
