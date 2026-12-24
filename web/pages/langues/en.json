@@ -872,5 +872,10 @@
 	"Colorées": "Coloured",
 	"Moustaches de chat": "Cat whiskers",
 	"Fin": "Thin",
-	"Large": "Wide"
+	"Large": "Wide",
+	"Il a été corrigé depuis que tu l'as ouvert, et tes fichiers sont les anciens : une bonne réponse peut être refusée. Si tu prends les nouveaux, ton dossier est gardé à côté. Rien n'est effacé.": "It was fixed since you opened it, and your files are the old ones: a right answer may be refused. If you take the new ones, your folder is kept next to them. Nothing is deleted.",
+	"Ce défi a changé": "This challenge has changed",
+	"Prendre les nouveaux fichiers": "Take the new files",
+	"Nouveaux fichiers prêts": "New files ready",
+	"Les tiens sont gardés ici :": "Yours are kept here:"
 }

@@ -109,18 +109,20 @@ export function ouvrir(scene, [mod, nom]) {
 	}
 
 	async function preparer(neuf) {
-		const r = await api("defi", { id, ...(neuf ? { neuf: 1 } : {}) });
+		const r = await api("defi", { id, ...(neuf ? { neuf } : {}) });
 		if (!racine.isConnected) return;
 		if (!r.bien) { vider(cote, h("p.verdict", null, r.message || t("Je n'arrive pas à préparer ce défi."))); return; }
 		if (neuf) depeche({ genre: "info", texte: t("Les fichiers du défi sont comme au premier jour.") });
-		const refaire = () => maintenir(h("button.touche.fine", { type: "button" }, h("i.niveau"), h("span", null, t("Maintiens pour tout remettre à neuf"))), () => preparer(true));
-		if (d.interne) { console_(r.dossier, refaire()); return; }
-		const ligne = commande("adf home " + nom);
-		vider(cote, h(".vrai-terminal", null, h("h2", null, t("Celui-ci se passe dans ton vrai terminal")), h("p", null, t("Les fichiers sont prêts dans ton Home des fous. Travaille là-bas comme tu veux, puis rapporte le drapeau ici.")),
+		const change = r.change ? h(".defi-change", { role: "status" }, h("strong", null, t("Ce défi a changé")), h("p", null, t("Il a été corrigé depuis que tu l'as ouvert, et tes fichiers sont les anciens : une bonne réponse peut être refusée. Si tu prends les nouveaux, ton dossier est gardé à côté. Rien n'est effacé.")),
+			h("button.touche", { type: "button", onclick: () => preparer(2) }, t("Prendre les nouveaux fichiers"))) : r.garde ? h(".defi-change", { role: "status" }, h("strong", null, t("Nouveaux fichiers prêts")), h("p", null, t("Les tiens sont gardés ici :")), h("code", null, r.garde)) : null;
+		const refaire = () => maintenir(h("button.touche.fine", { type: "button" }, h("i.niveau"), h("span", null, t("Maintiens pour tout remettre à neuf"))), () => preparer(1));
+		if (d.interne) { console_(change, refaire()); return; }
+		const ligne = commande("adf home " + (d.appel || nom));
+		vider(cote, change, h(".vrai-terminal", null, h("h2", null, t("Celui-ci se passe dans ton vrai terminal")), h("p", null, t("Les fichiers sont prêts dans ton Home des fous. Travaille là-bas comme tu veux, puis rapporte le drapeau ici.")),
 			h("button.touche.or", { type: "button", onclick: () => ouvrirTerminal(id, ligne) }, icone("clavier"), t("Ouvrir un terminal ici")), h("small", null, t("ou, dans ton terminal :")), ligne, h("code.chemin", null, r.dossier), refaire()));
 	}
 
-	function console_(dossier, refaire) {
+	function console_(change, refaire) {
 		const sortie = h(".sortie", { role: "log" }), entree = h("input", { type: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", "aria-label": t("Ta commande") }), invite = h("span.invite");
 		const passe = [];
 		let ici = "", rang = 0, occupe = false;
@@ -128,7 +130,7 @@ export function ouvrir(scene, [mod, nom]) {
 		const dire = (texte, classe) => { sortie.append(h("p", { class: classe }, texte)); sortie.scrollTop = sortie.scrollHeight; };
 		signe();
 		dire(t("Un petit terminal, rien que pour ce défi. Commence par « ls » pour voir ce qu'il y a ici, ou « aide »."), "doux");
-		vider(cote, h(".ecran", { onclick: () => { if (!getSelection().toString()) entree.focus(); } }, sortie, h("label.ligne", null, invite, entree)), refaire);
+		vider(cote, change, h(".ecran", { onclick: () => { if (!getSelection().toString()) entree.focus(); } }, sortie, h("label.ligne", null, invite, entree)), refaire);
 		if (matchMedia("(pointer: fine)").matches && !/^(INPUT|A|BUTTON)$/.test(document.activeElement.tagName)) entree.focus({ preventScroll: true });
 		entree.addEventListener("keydown", async (e) => {
 			if (e.key === "ArrowUp" || e.key === "ArrowDown") {
@@ -165,7 +167,7 @@ export function ouvrir(scene, [mod, nom]) {
 		if (innerWidth > 820) entree.focus({ preventScroll: true });
 	}
 
-	preparer(false);
+	preparer(0);
 	return {
 		fermer() { partir(); eteindre(); monde.dormir(false); },
 		maj() { const neuf = defi(id); if (neuf && neuf.etat === 2 && d.etat !== 2) gagner(); d = neuf || d; }

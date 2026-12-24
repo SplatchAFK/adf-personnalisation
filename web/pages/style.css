@@ -364,6 +364,10 @@ kbd { font: 700 .72rem/1 var(--titre); padding: .35em .5em .3em; background: var
 .ligne input { flex: 1; min-width: 0; caret-color: #f4bd5b; }
 .ligne input:focus-visible { outline: none; }
 .vrai-terminal { width: 100%; display: grid; gap: 14px; justify-items: start; padding: 22px 24px 26px; color: #f3e3c6; background: #0c0a10; box-shadow: 0 -4px 0 #57412f, 0 4px 0 #57412f, -4px 0 0 #57412f, 4px 0 0 #57412f, 0 16px 0 -4px rgba(0, 0, 0, .5); animation: monte .5s .08s var(--ressort) both; }
+.defi-change { width: 100%; display: grid; gap: 10px; justify-items: start; margin-bottom: 18px; padding: 18px 22px 20px; color: #2a190d; background: #f0c45c; box-shadow: 0 -4px 0 #7a4d10, 0 4px 0 #7a4d10, -4px 0 0 #7a4d10, 4px 0 0 #7a4d10; }
+.defi-change strong { font: 700 1.1rem/1.2 var(--titre); }
+.defi-change p { margin: 0; color: inherit; }
+.defi-change code { overflow-wrap: anywhere; color: inherit; background: none; }
 .vrai-terminal h2 { font-size: 1.1rem; }
 .commande { position: relative; max-width: 100%; display: flex; align-items: center; gap: 14px; min-height: 46px; padding: 10px 14px; text-align: left; color: var(--accent); background: var(--choisi); box-shadow: 0 0 0 3px var(--bord); }
 .commande code { font: 600 .86rem/1.45 var(--titre); overflow-wrap: anywhere; }
