@@ -94,6 +94,8 @@ const LIEUX = { librairie: "#/librairie", modules: "#/librairie", parcours: "#/p
 function destination(a) {
 	if (a.aller === "nouveautes") return () => lettre();
 	if (a.aller === "reglages") return () => { fermer(); reglages("demarrage"); };
+	const neuf = a.cle.match(/^neuf-(.+)-[\d.]+$/);
+	if (neuf) return () => { fermer(); location.hash = "#/librairie/" + neuf[1]; };
 	const m = a.aller.startsWith("module:") ? a.aller.slice(7) : "";
 	const vers = m ? (notionsDe(m).length ? "#/ciel/" + m : "#/librairie/" + m) : LIEUX[a.aller];
 	return vers ? () => { fermer(); location.hash = vers; } : null;

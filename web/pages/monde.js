@@ -338,9 +338,9 @@ const POSES = {
 	accueil: () => etroit() ? { loin: 3.5, dx: .12, dy: .74, nuit: 0, roulis: .3, libre: true } : { loin: 2.98 * recul(), dx: Math.min(.76, aspect() * .43), dy: -.05 - (portee > 1.25 ? .06 : 0), nuit: 0, roulis: .3, libre: true },
 	horizon: () => ({ loin: 1.75, dx: .1, dy: -2.1, nuit: .28, roulis: .3, libre: true }),
 	cote: () => ({ loin: 2.1, dx: -aspect() * .98, dy: -.5, nuit: .3, roulis: .2, libre: true }),
-	ombre: () => ({ loin: 1.9, dx: aspect() * .9, dy: 1.25, nuit: .5, roulis: .5, libre: true }),
+	ombre: () => ({ loin: 1.9, dx: aspect() * .9, dy: 1.25, nuit: .5, clarte: .55, roulis: .5, libre: true }),
 	ile: () => ({ loin: 15, dx: -aspect() * .66, dy: .3, nuit: .1, roulis: .3, libre: true }),
-	petit: () => ({ loin: 7.6, dx: aspect() * .8, dy: .24, nuit: 0, roulis: .3, libre: true })
+	petit: () => ({ loin: 7.6, dx: aspect() * .8, dy: .24, nuit: 0, clarte: .55, roulis: .3, libre: true })
 };
 
 function compiler(genre, texte) {
@@ -621,7 +621,7 @@ function partir(vers, duree, options = {}) {
 	delete cible.libre;
 	if ("lon" in cible) cible.lon = proche(cam.lon, cible.lon);
 	elan.lon = elan.lat = 0;
-	voyage = { de: { ...cam }, vers: { ...cible, clarte: 0 }, t: 0, duree: calme() ? .001 : duree * douceur(), courbe: lissee, zoom: lissee, ...options };
+	voyage = { de: { ...cam }, vers: { clarte: 0, ...cible }, t: 0, duree: calme() ? .001 : duree * douceur(), courbe: lissee, zoom: lissee, ...options };
 	demande = true;
 }
 

@@ -5,7 +5,7 @@ import { maintenir, eclat } from "./effets.js";
 import { depeche } from "./panneaux.js";
 import { reglages } from "./reglages.js";
 import { disque, mo } from "./disque.js";
-import { aPrendre, boutonLot, enTravail } from "./installation.js";
+import { aPrendre, boutonLot, enTravail, suivre } from "./installation.js";
 import { adresseSerie, adresseDefi, defisDe, partSerie } from "./series.js";
 import { epreuves, adresseEpreuve } from "./epreuves.js";
 import { croquis } from "./croquis.js";
@@ -291,7 +291,8 @@ export function ouvrir(scene, [voulu]) {
 
 	function peindreLots() {
 		if (enTravail() && lots.querySelector(".travaille")) return;
-		const l = (cherche ? trouves : S.suite).map((x) => x.m);
+		const l = (cherche ? trouves : S.suite).map((x) => x.m), majs = etat.modules.filter((m) => m.etat === "maj" && !m.manque.length);
+		if (majs.length && !cherche && !enTravail()) { vider(lots, boutonLot(majs, t("Tout mettre à jour"), " fine or")); return; }
 		vider(lots, enTravail() || aPrendre(l).length ? boutonLot(l, cherche ? t("Installer ces livres") : t("Tout installer"), " fine") : null);
 	}
 
@@ -596,6 +597,7 @@ export function ouvrir(scene, [voulu]) {
 	if (!sommaires) fetch("sommaires.json").then((r) => r.json()).then((x) => { sommaires = x; if (fini) return; livres.forEach(sonderTitres); if (champ.value) fouiller(); else { peindreFiche(); if (lit) { droite.livre = null; ecrire(); } } }).catch(() => {});
 	setTimeout(() => { if (!fini && !lit && [scene, document.body].includes(document.activeElement)) rendre(); });
 
+	const oublier = suivre(() => { if (!enTravail()) { peindreLots(); garder(cote, peindreCote); } });
 	return {
 		args([id]) {
 			if (id in ADRESSES) changer(ADRESSES[id]);
@@ -613,7 +615,7 @@ export function ouvrir(scene, [voulu]) {
 			peindrePlace();
 			if (lit) ecrire();
 		},
-		fermer() { fini = true; veille.abort(); guet.disconnect(); clearTimeout(attente); cancelAnimationFrame(marche); arret && arret(); monde.dormir(false); },
+		fermer() { fini = true; oublier(); veille.abort(); guet.disconnect(); clearTimeout(attente); cancelAnimationFrame(marche); arret && arret(); monde.dormir(false); },
 		touche: (e) => clavier(e, false)
 	};
 }

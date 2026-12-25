@@ -46,6 +46,11 @@ function lire() {
 	if (!memoire) try { memoire = JSON.parse(garde.lire("seance", "{}")); } catch { memoire = {}; }
 	if (memoire.jour !== jour() || !Array.isArray(memoire.taches)) memoire = { jour: jour(), tour: 0, taches: [], pris: [] };
 	memoire.taches = memoire.taches.filter(connu);
+	const suite = notion(etat.suite.id), i = memoire.taches.findIndex((x) => x[0] === "lien" && !fait(x) && x[1] !== suite?.id);
+	if (suite && i >= 0 && !memoire.taches.some((x) => x[1] === suite.id)) {
+		memoire.taches[i] = [suite.etat ? "finir" : "lien", suite.id];
+		garde.ecrire("seance", JSON.stringify(memoire));
+	}
 	if (!memoire.taches.length || memoire.vide !== undefined && memoire.vide !== installes().length) renouveler();
 	return memoire;
 }

@@ -25,7 +25,7 @@ function attendreFin(id) {
 }
 
 export async function installerLot(liste, nom) {
-	const neufs = aPrendre(liste).map((m) => m.id).filter((id) => id !== file.ici && !file.reste.includes(id));
+	const toutes = liste.length > 1 && liste.every((m) => m.etat === "maj"), neufs = aPrendre(liste).map((m) => m.id).filter((id) => id !== file.ici && !file.reste.includes(id));
 	if (!neufs.length) return false;
 	file.reste.push(...neufs);
 	file.total += neufs.length;
@@ -44,7 +44,7 @@ export async function installerLot(liste, nom) {
 	Object.assign(file, { reste: [], total: 0, faits: 0, rates: [], ici: "", nom: "" });
 	dire();
 	if (rates.length) depeche({ genre: "alerte", texte: rates.length === 1 ? rates[0][1] || t("L'installation n'a pas pu commencer.") : accord(rates.length, "{0} installation a raté.", "{0} installations ont raté.") });
-	else if (!seul) depeche({ genre: "bien", texte: t("{0} éléments installés. Tout est prêt.", total), action: [t("Voir mon parcours"), () => { location.hash = "#/parcours"; }] });
+	else if (!seul) depeche({ genre: "bien", texte: toutes ? t("{0} mises à jour faites.", total) : t("{0} éléments installés. Tout est prêt.", total), action: [t("Voir mon parcours"), () => { location.hash = "#/parcours"; }] });
 	return !rates.length;
 }
 
