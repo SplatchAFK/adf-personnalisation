@@ -7,6 +7,8 @@ import * as cartes from "./cartes.js";
 import * as librairie from "./librairie.js";
 import * as ctf from "./ctf.js";
 import * as parcours from "./parcours.js";
+import * as tuteur from "./tuteur.js";
+import * as profil from "./profil.js";
 import * as crypte from "./crypte.js";
 import * as jours from "./jours.js";
 import * as testeur from "./testeur.js";
@@ -24,11 +26,11 @@ import { guide, enGuide } from "./guide.js";
 
 const scene = document.getElementById("scene");
 const barre = document.getElementById("barre"), sous = document.getElementById("sous");
-const VUES = { "": accueil, librairie, ciel, cartes, parcours, defis: jours, ctf, defi: crypte, testeur, projet: projets, jour: projets, dossier: projets, epreuve: projets, epreuves, stats, trophees, styles, home, charte };
+const VUES = { "": accueil, librairie, ciel, cartes, parcours, tuteur, profil, defis: jours, ctf, defi: crypte, testeur, projet: projets, jour: projets, dossier: projets, epreuve: projets, epreuves, stats, trophees, styles, home, charte };
 const ONGLETS = [["", "planete", "Planète"], ["librairie", "livres", "Librairie"], ["defis", "drapeau", "Défis"], ["epreuves", "sablier", "Épreuves"], ["trophees", "trophee", "Trophées"], ["parcours", "etoile", "Mon parcours"]];
 const SOUS = {
 	defis: [["defis", "plume", "Aujourd'hui"], ["ctf", "drapeau", "CTF"], ["testeur", "marteau", "Le Testeur"], ["home", "maison", "Home des fous"]],
-	parcours: [["parcours", "etoile", "Où j'en suis"], ["stats", "courbe", "Mes stats"]]
+	parcours: [["parcours", "etoile", "Ma carte"], ["tuteur", "aide", "Le tuteur"], ["profil", "tete", "Mon profil"], ["stats", "courbe", "Mes stats"]]
 };
 let lance = false, courante = null, nomCourant = null, tour = 0, glisse, cloche, liens = [];
 
@@ -37,7 +39,7 @@ const lire = () => {
 	return [nom in VUES ? nom : "", args.filter((a) => a !== "")];
 };
 
-const PARENTS = { home: "defis", epreuve: "epreuves", styles: "", ctf: "defis", testeur: "defis", stats: "parcours", defi: "ctf", jour: "defis", projet: "testeur", dossier: "testeur", cartes: "parcours", ciel: "parcours" };
+const PARENTS = { home: "defis", epreuve: "epreuves", styles: "", ctf: "defis", testeur: "defis", stats: "parcours", tuteur: "parcours", profil: "parcours", defi: "ctf", jour: "defis", projet: "testeur", dossier: "testeur", cartes: "parcours", ciel: "parcours" };
 const onglet = (nom) => { while (nom in PARENTS) nom = PARENTS[nom]; return nom; };
 const sousOnglet = (nom, liste) => { while (nom && !liste.some(([n]) => n === nom)) nom = PARENTS[nom]; return nom; };
 

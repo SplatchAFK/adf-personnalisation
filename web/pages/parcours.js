@@ -7,6 +7,7 @@ import { series, partSerie, adresseSerie } from "./series.js";
 import { mo } from "./disque.js";
 import { adresseProjet } from "./projets.js";
 import { croquis } from "./croquis.js";
+import { but, dateDite, poserBut, retirerBut } from "./tuteur.js";
 import { epreuves, adresseEpreuve, nomEpreuve, croquisEpreuve } from "./epreuves.js";
 
 const VISIBLES = 5;
@@ -29,18 +30,20 @@ export function ouvrir(scene) {
 	}
 
 	function rang(m) {
-		const p = progres(m.id).part;
+		const p = progres(m.id).part, vise = etat.buts.findIndex((b) => b.id === m.id);
+		if (vise >= 0) return vise - 100;
 		return m.id === notion(etat.suite.id)?.module ? -1 : p > 0 && p < 1 ? 0 : p ? 2 : 1;
 	}
 
 	function sentier(m, i) {
-		const p = progres(m.id), n = prochaine(m.id), camps = constellations(m.id), porte = epreuves().find((e) => e.domaine === m.domaine && e.niveau === (m.niveau || 1)), total = camps.length + (porte ? 1 : 0);
+		const vise = but(m.id), p = progres(m.id), n = prochaine(m.id), camps = constellations(m.id), porte = epreuves().find((e) => e.domaine === m.domaine && e.niveau === (m.niveau || 1)), total = camps.length + (porte ? 1 : 0);
 		const haut = (k) => k % 2 ? 64 : 34, ici = n ? camps.findIndex((g) => g.notions.includes(n)) : -1;
 		const trace = (fin) => { let d = `M0 ${haut(1)}`; for (let k = 0; k <= fin; k++) { const x = k * 100 + 50, avant = k ? x - 100 : 0, y = haut(k), y0 = haut(k ? k - 1 : 1); d += ` C${(avant + x) / 2} ${y0} ${(avant + x) / 2} ${y} ${x} ${y}`; } return d; };
 		const boite = `0 0 ${total * 100} 100`, dessin = h("svg", { viewBox: boite, preserveAspectRatio: "none", "aria-hidden": "true" }, h("path", { d: trace(total - 1) }), p.faits ? h("path.parcouru", { d: trace(ici < 0 ? total - 1 : ici) }) : null);
 		dessin.setAttribute("class", "trace");
 		return h("article.sentier", { class: "sentier" + (p.part > 0 && p.part < 1 ? " en-route" : ""), "--c": m.couleur || "var(--accent)", "--i": i },
-			h("a.tete-sentier", { href: "#/ciel/" + m.id, "aria-label": `${m.nom}, ${etoiles(p)}` }, croquis(m), h("div", null, h("b", null, m.nom), h("small", null, `${m.niveau ? t(NIVEAUX[m.niveau]) + " · " : ""}${etoiles(p)}`))),
+			h("a.tete-sentier", { href: "#/ciel/" + m.id, "aria-label": `${m.nom}, ${etoiles(p)}` }, croquis(m), h("div", null, h("b", null, m.nom), h("small", null, `${m.niveau ? t(NIVEAUX[m.niveau]) + " · " : ""}${etoiles(p)}`), vise ? h("span.ton-but", null, icone("drapeau"), vise.date ? t("Ton but, pour le {0}", dateDite(vise.date)) : t("Ton but")) : null)),
+			h("button.rond.viser", { type: "button", "aria-pressed": !!vise, "aria-label": vise ? t("Ne plus viser {0}", m.nom) : t("Viser {0}", m.nom), "data-bulle": vise ? t("Retirer ce but") : t("En faire un but"), onclick: () => vise ? retirerBut(m.id) : poserBut(m.id) }, icone("drapeau")),
 			h(".route", null, h("ol", { "--n": total }, dessin,
 				camps.map((g, k) => { const faits = g.notions.filter((x) => x.etat === 2).length, fini = faits === g.notions.length; return h("li", null, h("a", { class: "camp" + (fini ? " fini" : "") + (k === ici ? " ici" : ""), href: k === ici ? adresseNotion(n) : `#/ciel/${m.id}/${k + 1}`, "--p": faits / g.notions.length, "--y": haut(k) + "%", title: g.nom, "aria-label": `${g.nom}, ${faits}/${g.notions.length}${k === ici ? ", " + t("tu es ici : {0}", n.titre) : ""}` }, h("i", null, fini ? icone("coche") : faits || ""), h("span", null, k === ici ? t("Tu es ici") : g.nom))); }),
 				porte ? h("li", null, h("a", { class: `camp porte-epreuve n${porte.niveau}${porte.reussie ? " fini" : ""}`, href: adresseEpreuve(porte), "--y": haut(total - 1) + "%", "aria-label": t("Épreuve : {0}", nomEpreuve(porte)) }, h("i", null, icone(porte.reussie ? "coche" : "sablier")), h("span", null, t("Épreuve")))) : null)));
@@ -81,7 +84,7 @@ export function ouvrir(scene) {
 		const suivis = projets().filter((m) => installe(m)), codes = series().filter((s) => s.installe);
 		vider(corps,
 			l.length ? reprendre() : h("section.plaque.vide-parcours", null, h("h2", null, t("Ton parcours commence ici")), h("p", null, t("Tu n'as encore aucun module à étudier. Choisis-en un juste en dessous : il s'installe tout de suite, et ses notions deviennent des étoiles à allumer.")), h("ol", null, [t("Tu installes un module, par exemple le shell."), t("Tu lis une notion, avec les meilleurs liens libres."), t("Tu allumes son étoile, et la suite s'éclaire.")].map((x) => h("li", null, x)))),
-			l.length ? h("section", null, h("header", null, h("h2", null, t("Ma carte"))), h(".sentiers", null, l.slice(0, tout ? l.length : VISIBLES).map(sentier)), l.length > VISIBLES ? h("button.touche.fine", { type: "button", onclick: () => { tout = !tout; peindre(); } }, icone(tout ? "haut" : "plus"), tout ? t("Montrer moins de chemins") : accord(l.length - VISIBLES, "Voir {0} autre chemin", "Voir {0} autres chemins")) : null) : null,
+			l.length ? h("section", null, h("header", null, h("h2", null, t("Ma carte")), h("a", { href: "#/tuteur" }, etat.buts.length ? t("Régler mes buts, mes dates et mon ordre") : t("Choisir mes buts et mes dates"), icone("droite"))), h(".sentiers", null, l.slice(0, tout ? l.length : VISIBLES).map(sentier)), l.length > VISIBLES ? h("button.touche.fine", { type: "button", onclick: () => { tout = !tout; peindre(); } }, icone(tout ? "haut" : "plus"), tout ? t("Montrer moins de chemins") : accord(l.length - VISIBLES, "Voir {0} autre chemin", "Voir {0} autres chemins")) : null) : null,
 			montagne(),
 			codes.length ? h("section", null, h("header", null, h("h2", null, t("Mes CTF")), h("a", { href: "#/ctf" }, t("Tous les CTF"), icone("droite"))), h(".vignettes", null, codes.map((s) => { const p = partSerie(s); return vignette(s, adresseSerie(s), etoiles(p), fanions(p)); }))) : null,
 			suivis.length ? h("section", null, h("header", null, h("h2", null, t("Mes projets")), h("a", { href: "#/testeur" }, t("Le Testeur"), icone("droite"))), h(".vignettes", null, suivis.map((m) => vignette(m, adresseProjet(m), m.suivi === 2 ? t("validé") : m.suivi === 1 ? t("en cours") : t("pas commencé"))))) : null,

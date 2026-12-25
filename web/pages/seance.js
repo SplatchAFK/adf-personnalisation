@@ -13,6 +13,7 @@ const GENRES = {
 	lien: { fait: (id) => (notion(id)?.etat || 0) > 0, dire: (id) => t("Ouvrir un lien sur « {0} »", notion(id).titre), mot: () => t("c'est ta prochaine notion"), vers: (id) => adresseNotion(notion(id)) },
 	finir: { fait: (id) => notion(id)?.etat === 2, dire: (id) => t("Finir « {0} »", notion(id).titre), mot: () => t("tu l'as déjà commencée"), vers: (id) => adresseNotion(notion(id)) },
 	allumer: { fait: (id) => notion(id)?.etat === 2, dire: (id) => t("Allumer « {0} »", notion(id).titre), mot: (id) => { const l = notionsDe(notion(id).module), reste = l.filter((n) => n.etat !== 2).length; return reste <= 5 ? accord(reste, "plus que {0} étoile dans ce module", "plus que {0} étoiles dans ce module") : t("pour avancer en {0}", module(notion(id).module).nom); }, vers: (id) => adresseNotion(notion(id)) },
+	revoir: { fait: (id) => !etat.revoir.includes(id), dire: (id) => t("Revoir « {0} »", notion(id).titre), mot: () => t("juste avant de l'oublier"), vers: () => "#/tuteur" },
 	jour: { fait: (id) => jours(id)?.etat === 2, dire: (id) => t("Réussir « {0} »", jours(id).titre), mot: () => t("un défi du jour, il change demain"), vers: (id) => "#/jour/" + id },
 	drapeau: { fait: (id) => defi(id)?.etat === 2, dire: (id) => t("Trouver le drapeau de « {0} »", defi(id).titre), mot: (id) => defi(id).etat === 1 ? t("tu l'as laissé en route") : module(defi(id).module).nom, vers: (id) => adresseDefi(defi(id)) },
 	ctf: { fait: () => etat.defis.length > 0, dire: () => t("Prendre une première série de CTF"), mot: () => t("un drapeau à trouver, tes outils à toi"), vers: () => "#/ctf" },
@@ -26,6 +27,7 @@ function choisir(tour, pris) {
 	const autres = etat.notions.filter((n) => n.etat !== 2 && n.id !== suite?.id && !prises.has("allumer:" + n.id));
 	if (!installes().length) poser("module");
 	if (suite) suite.etat === 1 ? poser("finir", suite.id) : poser(tour ? "allumer" : "lien", suite.id);
+	etat.revoir.slice(0, 1).forEach((id) => poser("revoir", id));
 	const defis = duJour().filter((d) => d.etat !== 2).sort((a, b) => b.etat - a.etat || a.niveau - b.niveau);
 	const laisses = etat.defis.filter((d) => d.etat === 1), rangs = series().filter((s) => s.installe && partSerie(s).part < 1).sort((a, b) => partSerie(b).part - partSerie(a).part || a.niveau - b.niveau);
 	const drapeaux = [...laisses, ...rangs.map((s) => defisDe(s.id).find((d) => d.etat !== 2 && !prises.has("drapeau:" + d.id)))].filter(Boolean);

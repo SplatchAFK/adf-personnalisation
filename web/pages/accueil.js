@@ -100,7 +100,7 @@ export function ouvrir(scene) {
 	else monde.poser("accueil");
 	scene.append(h(".accueil", null,
 		h(".accueil-texte", null, h("h1.pour-lecteur", null, "Atlas des fous"), titre, h("span.beta", null, "BÊTA"), suite, boite, h("nav.portes", { "aria-label": t("Aller vers") },
-			h("button.touche.fine", { type: "button", "data-bulle": t("Choisir les zones"), onclick: choisirZones }, icone("planete"), t("Zones")), h("a.touche.fine", { href: "#/styles", "data-bulle": t("Changer la planète, les couleurs, l'écriture") }, icone("plume"), t("Styles")))), liste));
+			h("a.touche.fine", { href: "#/tuteur", "data-bulle": t("Une séance préparée pour ton temps et tes buts") }, icone("aide"), t("Le tuteur")), h("button.touche.fine", { type: "button", "data-bulle": t("Choisir les zones"), onclick: choisirZones }, icone("planete"), t("Zones")), h("a.touche.fine", { href: "#/styles", "data-bulle": t("Changer la planète, les couleurs, l'écriture") }, icone("plume"), t("Styles")))), liste));
 	const arreter = grandTitre(titre, [{ texte: "ATLAS" }, { texte: "DES FOUS", part: .62, filets: true }]);
 	const relief_ = relief(suite, 7);
 	const nommer = async () => {
