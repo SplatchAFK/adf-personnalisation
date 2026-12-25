@@ -89,7 +89,7 @@ addEventListener("resize", placerGlisse);
 function habiller() {
 	const r = document.documentElement, clarte = (c) => [1, 3, 5].reduce((a, i) => a + parseInt(c.slice(i, i + 2), 16), 0);
 	const choisi = etat.palette[0], cave = ["ciel", "defi", "trophees"].includes(nomCourant);
-	const p = cave && clarte(choisi.fond) > 380 ? [...etat.themes].reverse().find((x) => clarte(x.fond) < 380) || choisi : choisi;
+	const p = cave && clarte(choisi.fond) > 380 ? etat.themes.find((x) => clarte(x.fond) < 380) || choisi : choisi;
 	["fond", "panneau", "choisi", "bord", "clair", "doux", "accent", "bien", "alerte"].forEach((c) => r.style.setProperty("--" + c, p[c]));
 	const sombre = clarte(p.fond) < 380;
 	r.style.setProperty("--sur", clarte(p.accent) < 330 ? "#fff4e0" : "#1b1106");

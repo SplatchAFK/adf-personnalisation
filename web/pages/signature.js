@@ -72,7 +72,7 @@ function dessiner(toile) {
 
 export function parchemin(date) {
 	const toile = h("canvas", { width: LARGE, height: HAUT, "aria-hidden": "true" }), cire = h("i.cire", { "aria-hidden": "true" }, "ADF");
-	const feuille = h("button.parchemin", { type: "button", "aria-label": t("La signature du chevalier des fous. Clique pour la revoir."), onclick: () => signer() }, toile, h("span.au-nom", null, h("b", null, etat.reglages.nom || t("Un fou de plus")), h("small", null, date)), h("small.delire", null, t("Une fausse signature, juste pour le délire : elle ne t'engage à rien.")), cire);
+	const feuille = h("button.charte-signee", { type: "button", "aria-label": t("La signature du chevalier des fous. Clique pour la revoir."), onclick: () => signer() }, toile, h("span.au-nom", null, h("b", null, etat.reglages.nom || t("Un fou de plus")), h("small", null, date)), h("small.delire", null, t("Une fausse signature, juste pour le délire : elle ne t'engage à rien.")), cire);
 	let occupe = false;
 	peindre(toile.getContext("2d"), longueur(), false);
 	async function signer() {

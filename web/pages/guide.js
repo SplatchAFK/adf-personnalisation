@@ -17,7 +17,7 @@ export async function guide(premier = false) {
 	const [{ questions = [] }, lue] = await Promise.all([api("quiz"), lireCharte()]);
 	const reponses = new Map(), chemin = [];
 	const fond = h(".guide", { role: "dialog", "aria-modal": "true", "aria-label": t("Le guide du début") }), carte = h("section.guide-carte.plaque"), points = h("ol.guide-points"), tete = h("canvas.titre", { "aria-hidden": "true" });
-	let etape = 0, ici = questions[0]?.id || "", arreter = () => {}, peintres = [], bloque = false;
+	let etape = 0, ici = questions[0]?.id || "", arreter = () => {}, peintres = [], bloque = false, montree = 0;
 	ranger();
 	boite = fond;
 	AUTRES.forEach((id) => { document.getElementById(id).inert = true; });
@@ -50,7 +50,7 @@ export async function guide(premier = false) {
 		vider(zone, liste.map(([cle, dessin, nom, note]) => h("button.guide-option", { type: "button", role: "radio", "aria-checked": actuel() === cle, onclick: () => poser(cle) }, dessin ? icone(dessin) : null, h("span", null, h("b", null, nom), note ? h("small", null, note) : null))));
 		return zone;
 	};
-	const pied = (suite, nom = t("Continuer"), retour = etape > 0) => h("footer", null, retour ? h("button.touche.fine", { type: "button", "data-retour": "", onclick: () => reculer() }, icone("gauche"), t("Retour")) : h("span"), suite ? h("button.touche.or", { type: "button", "data-suite": "", onclick: suite }, nom, icone("droite")) : null);
+	const pied = (suite, nom = t("Continuer"), retour = etape > 0) => h("footer", null, retour ? h("button.touche.fine", { type: "button", "data-retour": "", onclick: () => reculer() }, icone("gauche"), t("Retour")) : h("span"), suite ? h("button.touche.or", { type: "button", "data-suite": "", onclick: (e) => { if (e.timeStamp - montree > 260) suite(e); } }, nom, icone("droite")) : null);
 
 	function reculer() {
 		if (ETAPES[etape] === pageQuestions && chemin.length) { ici = chemin.pop(); montrer(-1); return; }
@@ -87,9 +87,11 @@ export async function guide(premier = false) {
 
 	const pageQuestions = () => {
 		const q = questions.find((x) => x.id === ici), faites = chemin.length, total = faites + q.reste, choisies = reponses.get(q.id) || new Set();
+		let pris = false;
 		reponses.set(q.id, choisies);
 		const suivre = async () => {
-			if (!choisies.size) return;
+			if (pris || !choisies.size) return;
+			pris = true;
 			chemin.push(q.id);
 			const suite = q.choix[q.plusieurs ? 0 : [...choisies][0]].suite;
 			if (suite !== "fin" && questions.some((x) => x.id === suite)) { ici = suite; montrer(1); return; }
@@ -159,6 +161,7 @@ export async function guide(premier = false) {
 
 	function montrer(sens) {
 		peintres = [];
+		montree = performance.now();
 		const page = ETAPES[etape]();
 		fond.dataset.etape = etape;
 		vider(carte, page);
