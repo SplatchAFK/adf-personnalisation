@@ -2,5 +2,5 @@ id: web
 genre: interface
 nom: L'interface web
 description: Le même outil dans ton navigateur. Tout reste sur ton ordinateur.
-version: 0.7.4
+version: 0.7.5
 base: 0.1.0
