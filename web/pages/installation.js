@@ -65,4 +65,3 @@ export function boutonLot(liste, texte, classe = "") {
 	return b;
 }
 
-export const presents = (liste) => liste.filter(installe).length;

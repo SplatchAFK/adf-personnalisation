@@ -165,20 +165,3 @@ export function boucle(f) {
 	boucles.add(f);
 	return () => boucles.delete(f);
 }
-
-export function ressort(valeur, rendu, { k = 170, f = 20 } = {}) {
-	const r = { x: valeur, v: 0, but: valeur, vif: false };
-	const pas = (dt) => {
-		const frein = f * (humeur.facteur > 1 ? .55 : humeur.facteur < 1 ? 1.35 : 1);
-		for (let q = dt; q > 0; q -= .008) { const d = Math.min(.008, q); r.v += ((r.but - r.x) * k - r.v * frein) * d; r.x += r.v * d; }
-		if (Math.abs(r.v) < .002 && Math.abs(r.but - r.x) < .001) { r.x = r.but; r.v = 0; r.vif = false; }
-		rendu(r.x, r.v);
-		return r.vif;
-	};
-	r.vers = (but, net) => {
-		r.but = but;
-		if (net || calme()) { r.x = but; r.v = 0; rendu(but, 0); return; }
-		if (!r.vif) { r.vif = true; boucle(pas); }
-	};
-	return r;
-}

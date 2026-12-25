@@ -29,7 +29,7 @@ function choisir(tour, pris) {
 	if (suite) suite.etat === 1 ? poser("finir", suite.id) : poser(tour ? "allumer" : "lien", suite.id);
 	etat.revoir.slice(0, 1).forEach((id) => poser("revoir", id));
 	const defis = duJour().filter((d) => d.etat !== 2).sort((a, b) => b.etat - a.etat || a.niveau - b.niveau);
-	const laisses = etat.defis.filter((d) => d.etat === 1), rangs = series().filter((s) => s.installe && partSerie(s).part < 1).sort((a, b) => partSerie(b).part - partSerie(a).part || a.niveau - b.niveau);
+	const laisses = etat.defis.filter((d) => d.etat === 1).sort((a, b) => a.interne - b.interne), rangs = series().filter((s) => s.installe && partSerie(s).part < 1).sort((a, b) => partSerie(b).part - partSerie(a).part || a.niveau - b.niveau);
 	const drapeaux = [...laisses, ...rangs.map((s) => defisDe(s.id).find((d) => d.etat !== 2 && !prises.has("drapeau:" + d.id)))].filter(Boolean);
 	const chemins = [() => defis.some((d) => poser("jour", d.id)), () => drapeaux.some((d) => poser("drapeau", d.id)) || !etat.defis.length && poser("ctf")];
 	(tour % 2 ? chemins.reverse() : chemins).forEach((f) => f());
