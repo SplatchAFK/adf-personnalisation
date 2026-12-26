@@ -112,6 +112,7 @@ export function reglages(voulu) {
 		["demarrage", "planete", t("Démarrage"), () => [
 			choix(t("Ouvrir dans"), t("Où l'outil s'ouvre quand tu écris adf. La version web s'ouvre toute seule dans ton navigateur."), "interface", ["web", "terminal"], [t("Le navigateur"), t("Le terminal")]),
 			choix(t("Premier écran"), t("Ce qui s'ouvre quand tu lances l'outil."), "depart", ["accueil", "librairie", "notions"], [t("La planète"), t("La librairie"), t("Mon parcours")]),
+			choix(t("Terminal des défis"), t("Celui de l'Atlas est le même pour tout le monde et t'explique tes erreurs. Le tien garde tes raccourcis."), "coquille", ["atlas", "mienne"], [t("Celui de l'Atlas"), t("Le mien")]),
 			choix(t("Langue"), t("La langue des menus. Les notions restent en français."), "langue", ["fr", "en"], ["Français", "English"]),
 			choix(t("Mises à jour"), t("Comment recevoir les nouvelles versions."), "maj", ["demander", "auto", "jamais"], [t("Me demander avant"), t("Automatiques"), t("Ne pas chercher")])]],
 		["couleurs", "plume", t("Couleurs"), () => [

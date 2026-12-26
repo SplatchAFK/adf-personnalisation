@@ -74,7 +74,7 @@ function tableau(scene) {
 		cours.hidden = !ouvertes.length;
 		vider(cours, ouvertes.map((e) => h("a.plaque.reprise-epreuve", { href: adressePassage(e) }, croquisEpreuve(e), h("div", null, h("small", null, t("Une épreuve t'attend")), h("b", null, nomEpreuve(e))), h("span.touche.or", { "aria-hidden": "true" }, t("Continuer"), icone("droite")))));
 		vider(grille, h("span"), [1, 2, 3, 4].map((n) => h(".tete-niveau", { class: "tete-niveau n" + n }, h("b", null, t(NIVEAUX[n])), h("small", null, etat.etages[n - 1] >= etat.parEtage ? [icone("coche"), t("étage validé")] : t("{0} sur {1}", etat.etages[n - 1], etat.parEtage)))),
-			CROQUIS.map((cle, d) => { const rangee = l.filter((e) => cleDomaine(e) === cle && e.id !== SOMMET); return [h(".tete-domaine", null, croquis(cle), h("b", null, rangee[0]?.domaine)), rangee.map((e) => h("a", { href: adresseEpreuve(e), "data-epreuve": e.id, "--i": d + e.niveau, class: "case-epreuve n" + e.niveau + (e.reussie ? " reussie" : "") + (e.etat === OUVERT ? " ouverte" : ""), "aria-label": `${nomEpreuve(e)}, ${dire(e)}` }, icone(e.reussie ? "coche" : e.etat === OUVERT ? "sablier" : "droite"), h("small", null, dire(e))))]; }));
+			CROQUIS.map((cle, d) => { const rangee = l.filter((e) => cleDomaine(e) === cle && e.id !== SOMMET); return [h(".tete-domaine", null, croquis(cle), h("b", null, rangee[0]?.domaine)), rangee.map((e) => h("a", { href: adresseEpreuve(e), "data-epreuve": e.id, "--i": d + e.niveau, class: "case-epreuve n" + e.niveau + (e.reussie ? " reussie" : "") + (e.etat === OUVERT ? " ouverte" : ""), "aria-label": `${nomEpreuve(e)}, ${e.sujet}, ${dire(e)}` }, icone(e.reussie ? "coche" : e.etat === OUVERT ? "sablier" : "droite"), h("span", null, h("em", null, t(NIVEAUX[e.niveau])), h("b", null, e.sujet), h("small", null, dire(e)))))]; }));
 		if (haut) vider(sommet, relief(h("a", { class: "sommet-epreuve" + (haut.permise ? "" : " fermee") + (haut.reussie ? " reussie" : ""), href: adresseEpreuve(haut) }, croquis("sommet"), h("div", null, h("small", null, haut.reussie ? t("Tu es au sommet") : haut.permise ? t("Elle est ouverte") : t("Elle s'ouvre quand les quatre étages sont validés")), h("h2", null, t("L'épreuve du sommet")), h("p", null, t("Cinq questions, une par domaine, toutes au niveau le plus dur. Quatre heures. C'est la dernière épreuve de l'Atlas."))), icone(haut.permise ? "droite" : "serrure")), 3));
 		if (ici) grille.querySelector(`[data-epreuve="${ici}"]`)?.focus({ preventScroll: true });
 	}
@@ -90,8 +90,8 @@ function page(scene, id) {
 	const moi = () => epreuves().find((e) => e.id === id);
 	let fete = aFeter === id, occupe = false;
 	aFeter = "";
-	const tete = h("section.plaque.tete-epreuve"), regles = h("section"), aide = h("section");
-	scene.append(h(".hub.epreuve-page", null, h("header", null, h("a.retour", { href: "#/epreuves" }, icone("gauche"), t("Les épreuves"))), tete, regles, aide));
+	const tete = h("section.plaque.tete-epreuve"), sujets = h("section"), regles = h("section"), aide = h("section");
+	scene.append(h(".hub.epreuve-page", null, h("header", null, h("a.retour", { href: "#/epreuves" }, icone("gauche"), t("Les épreuves"))), tete, sujets, regles, aide));
 
 	async function lancer(b) {
 		if (occupe) return;
@@ -109,6 +109,7 @@ function page(scene, id) {
 		const dit = vive ? t("Le temps tourne") : e.etat === REUSSI ? t("Réussie en {0}", duree(Math.max(1, e.temps / 60))) : FIN[e.etat] ? `${t(FIN[e.etat])} ${accord(faites, "{0} question réussie sur {1}", "{0} questions réussies sur {1}").replace("{1}", e.questions)}` : e.reussie ? t("Réussie le {0}", dateDite(e.date)) : t("{0} questions en {1}", e.questions, duree(e.minutes));
 		vider(tete, croquisEpreuve(e, "grand"), h(".mots-epreuve", null, h("small", null, dit), h("h1", null, nomEpreuve(e)), e.etat ? bornes(e) : null, e.permise ? null : h("p", null, t("Elle s'ouvre quand les quatre étages de la montagne sont validés."))),
 			h(".cote-epreuve", null, h("b.chrono", null, chrono(vive ? resteDe(e) : e.minutes * 60)), vive ? h("a.touche.or.grande", { href: adressePassage(e) }, t("Reprendre"), icone("droite")) : (() => { const b = h("button.touche.or.grande", { type: "button", disabled: !e.permise, onclick: () => lancer(b) }, icone(e.permise ? "sablier" : "serrure"), e.reussie ? t("Repasser l'épreuve") : e.numero ? t("Recommencer") : t("Commencer l'épreuve")); return b; })()));
+		vider(sujets, h("h2", null, t("Sur quoi ça porte")), h("ul.sujets-epreuve", null, e.contenu.map((c) => h("li", { class: "n" + c.niveau }, h("b", null, c.sujet), h("small", null, `${accord(c.questions, "{0} question", "{0} questions")} · ${e.id === SOMMET ? c.domaine : t(NIVEAUX[c.niveau]).toLowerCase()}`)))));
 		vider(regles, h("h2", null, t("Comment ça se passe")), h("ul.regles-epreuve", null, [
 			["sablier", t("Le temps démarre dès que tu commences et ne s'arrête plus, même si tu fermes la page.")],
 			["clavier", t("Les questions s'enchaînent dans un vrai terminal. La suivante apparaît quand tu as réussi celle d'avant.")],
