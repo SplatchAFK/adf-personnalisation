@@ -2,5 +2,5 @@ id: stats-des-fous
 genre: outil
 nom: Stats des fous
 description: Tous les chiffres de ta progression en sept pages : semaine, rythme, modules, CTF, liens, paliers et journal.
-version: 0.2.0
+version: 0.2.1
 base: 0.1.0
