@@ -1,4 +1,4 @@
-import { h, t, icone, vider, garde, accorderHumeur, borne, tirer, accord, systemeCalme } from "./outils.js";
+import { h, t, icone, vider, garde, accorderHumeur, borne, tirer, accord, systemeCalme, crans } from "./outils.js";
 import { etat, agir, api, progres, installes, installe } from "./donnees.js";
 import { copier, maintenir, rouleaux } from "./effets.js";
 import { disque, mo } from "./disque.js";
@@ -34,7 +34,8 @@ export function cadran() {
 		fin: () => { roue.classList.remove("tenue"); poser(v); }
 	});
 	roue.addEventListener("keydown", (e) => { const s = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 5, PageDown: -5 }[e.key]; if (s) { e.preventDefault(); e.stopPropagation(); poser(v + s); } });
-	roue.addEventListener("wheel", (e) => { e.preventDefault(); poser(v - Math.sign(e.deltaY)); }, { passive: false });
+	const cran = crans(90);
+	roue.addEventListener("wheel", (e) => { if (e.ctrlKey) return; e.preventDefault(); poser(v - cran(e)); }, { passive: false });
 	roue.style.setProperty("--tour", angle + "deg");
 	dire();
 	return h(".cadran", null, roue, h("div", null, h("strong", null, nombre, h("span", null, t("h par semaine"))), phrase));

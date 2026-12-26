@@ -1,4 +1,4 @@
-import { h, t, vider, attendre, accorderHumeur, icone, garde, poserMots, systemeCalme, calme } from "./outils.js";
+import { h, t, vider, attendre, accorderHumeur, icone, garde, poserMots, systemeCalme, calme, chiffre } from "./outils.js";
 import { etat, prendreCle, relire, sonder, ecouter, api, zoneDe, installes, quandPerdu } from "./donnees.js";
 import { monde } from "./monde.js";
 import * as accueil from "./accueil.js";
@@ -24,6 +24,7 @@ import { styler } from "./style.js";
 import * as panneaux from "./panneaux.js";
 import { reglages } from "./reglages.js";
 import { guide, enGuide } from "./guide.js";
+import { aiderSafari } from "./mac.js";
 
 const scene = document.getElementById("scene");
 const barre = document.getElementById("barre"), sous = document.getElementById("sous");
@@ -160,8 +161,8 @@ addEventListener("keydown", (e) => {
 	}
 	if (ecrit || panneaux.ouvert()) return;
 	if (courante && courante.touche && courante.touche(e)) { e.preventDefault(); return; }
-	const rang = "123456".indexOf(e.key);
-	if (rang >= 0) location.hash = "#/" + ONGLETS[rang][0];
+	const rang = ONGLETS[chiffre(e) - 1];
+	if (rang) location.hash = "#/" + rang[0];
 	else if (e.key === "/") { e.preventDefault(); panneaux.recherche(); }
 	else if (e.key === "?") panneaux.aide();
 	else if (e.key.toLowerCase() === "n") panneaux.depeches();
@@ -234,4 +235,5 @@ async function demarrer() {
 		panneaux.depeche({ genre: "info", texte: t("Ton ordinateur demande moins de mouvement : les animations sont coupées."), action: [t("Montrer"), () => { garde.ecrire("forcer", "1"); accorderHumeur(); aller(); }] });
 	}
 }
+aiderSafari();
 demarrer();

@@ -33,7 +33,7 @@ export function compteur(e, fin) {
 		b.classList.toggle("presse", r < Math.min(300, total / 5));
 		if (!r) { clearInterval(battement); fin && fin(); }
 	};
-	const battement = setInterval(battre, 500);
+	const battement = setInterval(() => { b.isConnected ? battre() : clearInterval(battement); }, 500);
 	battre();
 	return { b, arreter: () => clearInterval(battement) };
 }

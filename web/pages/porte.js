@@ -1,4 +1,4 @@
-import { h, t, icone } from "./outils.js";
+import { h, t, icone, touches } from "./outils.js";
 import { secouer } from "./effets.js";
 
 export const CASES = 14;
@@ -65,7 +65,7 @@ export function serrure(donner) {
 		if (champ.value.length === CASES) essayer();
 	};
 	const coller = async () => {
-		try { recevoir(await navigator.clipboard.readText().then((x) => extraire(x) || x.trim())); } catch { champ.focus(); verdict.textContent = t("Ton navigateur ne me laisse pas lire ce que tu as copié. Fais Ctrl+V."); }
+		try { recevoir(await navigator.clipboard.readText().then((x) => extraire(x) || x.trim())); } catch { champ.focus(); verdict.textContent = touches(t("Ton navigateur ne me laisse pas lire ce que tu as copié. Fais Ctrl+V.")); }
 	};
 	["input", "focus", "blur"].forEach((n) => champ.addEventListener(n, peindre));
 	champ.addEventListener("keydown", (e) => { if (e.key === "Enter") essayer(); });

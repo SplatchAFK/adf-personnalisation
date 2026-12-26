@@ -1,4 +1,4 @@
-import { h, t, vider, icone, garde, borne } from "./outils.js";
+import { h, t, vider, icone, garde, borne, MAC, touches, roulis, crans } from "./outils.js";
 import { api, chercher, defi, relire } from "./donnees.js";
 import { Emulateur } from "./emulateur.js";
 import { PALETTE, tracer } from "./pixels.js";
@@ -111,12 +111,12 @@ function traduire(e, emu) {
 		const c = k.toLowerCase(), code = c.charCodeAt(0), s = c >= "a" && c <= "z" ? code & 31 : c === " " || c === "@" ? 0 : "[\\]^_".includes(c) ? code & 31 : c === "/" ? 31 : -1;
 		return s < 0 ? null : (e.altKey ? "\x1b" : "") + String.fromCharCode(s);
 	}
-	return e.altKey && !/Mac/.test(navigator.platform) ? "\x1b" + k : null;
+	return e.altKey && !MAC ? "\x1b" + k : null;
 }
 
 export function terminal({ id = "", poser = null, neuf = false } = {}) {
 	const toile = h("canvas"), x = toile.getContext("2d", { alpha: false });
-	const saisie = h("textarea.terme-saisie", { autocomplete: "off", autocapitalize: "off", autocorrect: "off", spellcheck: "false", rows: 1, "aria-label": t("Terminal. Écris ta commande, puis Entrée. F6 pour en sortir.") });
+	const saisie = h("textarea.terme-saisie", { autocomplete: "off", autocapitalize: "off", autocorrect: "off", spellcheck: "false", rows: 1, "aria-label": touches(t("Terminal. Écris ta commande, puis Entrée. F6 pour en sortir.")) });
 	const lecteur = h("pre.terme-lecteur", { tabindex: "-1", "aria-label": t("Ce qui est écrit dans le terminal") });
 	const vide = h(".terme-vide", { hidden: true }, h("p", null, t("Aucun terminal ouvert.")), h("button.touche.or", { type: "button", onclick: () => ouvrir() }, icone("plus"), t("Ouvrir un terminal")));
 	const cadre = h(".terme-cadre", null, toile, saisie, lecteur, vide), rangs = h(".terme-onglets", { role: "tablist", "aria-label": t("Tes terminaux") }), pied = h(".terme-pied");
@@ -250,8 +250,8 @@ export function terminal({ id = "", poser = null, neuf = false } = {}) {
 	function peindrePied() {
 		const texte = texteChoisi(), drapeau = extraire(texte);
 		if (drapeau) vider(pied, h("p.terme-drapeau", null, sortirDrapeau(`flag_des_fous{${drapeau}}`)), poser ? h("button.touche.fine", { type: "button", onclick: () => poser(drapeau) }, icone("serrure"), t("L'essayer sur la porte")) : null);
-		else if (texte) vider(pied, h("button.touche.fine", { type: "button", onclick: () => copierChoix() }, icone("copier"), t("Copier")), h("p", null, t("ou Ctrl+C")));
-		else vider(pied, h("p", null, t("Sélectionne pour copier, Ctrl+V pour coller. Alt+N : nouveau terminal. Alt+1 à 8 : changer. F6 : sortir.")));
+		else if (texte) vider(pied, h("button.touche.fine", { type: "button", onclick: () => copierChoix() }, icone("copier"), t("Copier")), h("p", null, touches(t("ou Ctrl+C"))));
+		else vider(pied, h("p", null, touches(t("Sélectionne pour copier, Ctrl+V pour coller. Alt+N : nouveau terminal. Alt+1 à 8 : changer. F6 : sortir."))));
 	}
 	async function copierChoix() {
 		try { await navigator.clipboard.writeText(texteChoisi()); oublier(); dire(t("Copié")); } catch { dire(t("Ton navigateur n'a pas voulu copier.")); }
@@ -295,6 +295,7 @@ export function terminal({ id = "", poser = null, neuf = false } = {}) {
 	}
 
 	saisie.addEventListener("keydown", (e) => {
+		if (e.metaKey && e.key.toLowerCase() === "c" && ici?.choix) { e.preventDefault(); copierChoix(); return; }
 		if (["F5", "F6", "F11", "F12"].includes(e.key) || e.metaKey || !ici) return;
 		e.stopPropagation();
 		if (e.isComposing || e.key === "Process") return;
@@ -302,9 +303,10 @@ export function terminal({ id = "", poser = null, neuf = false } = {}) {
 		if (e.ctrlKey && !e.altKey && k === "c" && (e.shiftKey || ici.choix)) { e.preventDefault(); if (ici.choix) copierChoix(); return; }
 		if (e.ctrlKey && !e.altKey && k === "v") return;
 		if (e.shiftKey && !e.ctrlKey && (e.key === "PageUp" || e.key === "PageDown")) { e.preventDefault(); defiler((e.key === "PageUp" ? 1 : -1) * (ici.emu.haut - 1)); return; }
-		if (e.altKey && !e.ctrlKey && k === "n") { e.preventDefault(); ouvrir(); return; }
+		const raccourci = e.altKey && e.ctrlKey === MAC;
+		if (raccourci && (k === "n" || MAC && e.code === "KeyN")) { e.preventDefault(); ouvrir(); return; }
 		const chiffre = /^Digit([1-8])$/.exec(e.code);
-		if (e.altKey && !e.ctrlKey && chiffre) { e.preventDefault(); if (onglets[chiffre[1] - 1]) choisir(onglets[chiffre[1] - 1]); return; }
+		if (raccourci && chiffre) { e.preventDefault(); if (onglets[chiffre[1] - 1]) choisir(onglets[chiffre[1] - 1]); return; }
 		const suite = traduire(e, ici.emu);
 		if (suite === null) return;
 		e.preventDefault();
@@ -359,19 +361,20 @@ export function terminal({ id = "", poser = null, neuf = false } = {}) {
 	toile.addEventListener("pointerup", lacher);
 	toile.addEventListener("pointercancel", lacher);
 	toile.addEventListener("contextmenu", (e) => { if (ici && ici.emu.souris) e.preventDefault(); });
+	const gros = crans(90), fin = crans(33);
 	toile.addEventListener("wheel", (e) => {
 		if (!ici || e.ctrlKey) return;
-		const sens = e.deltaY < 0 ? 1 : -1, emu = ici.emu;
-		if (emu.souris && !e.shiftKey) pointer(e, sens > 0 ? 64 : 65);
-		else if (emu.autre) frapper(ici, ((emu.fleches ? "\x1bO" : "\x1b[") + (sens > 0 ? "A" : "B")).repeat(3));
-		else { const avant = ici.haut; defiler(sens * 3); if (ici.haut === avant) return; }
+		const emu = ici.emu, monte = roulis(e) < 0;
+		if (emu.souris && !e.shiftKey) for (let n = Math.abs(gros(e)); n > 0; n--) pointer(e, monte ? 64 : 65);
+		else if (emu.autre) { const n = Math.abs(fin(e)); if (n) frapper(ici, ((emu.fleches ? "\x1bO" : "\x1b[") + (monte ? "A" : "B")).repeat(n)); }
+		else { if (monte ? ici.haut >= emu.histoire.length : !ici.haut) return; defiler(-fin(e)); }
 		e.preventDefault();
 	}, { passive: false });
 
 	const veille = new ResizeObserver(() => cadrer());
 	veille.observe(cadre);
 	const moi = { racine, ici: null, rafraichir, choisir, ouvrir, viser, etendre, taper: (texte) => { taper(texte); viser(); } };
-	moi.fermer = () => { if (vue !== moi) return; vue = null; tour++; coupe && coupe.abort(); veille.disconnect(); clearTimeout(note); racine.remove(); marque.remove(); };
+	moi.fermer = () => { if (vue !== moi) return; vue = null; tour++; coupe && coupe.abort(); coupe = null; veille.disconnect(); clearTimeout(note); racine.remove(); marque.remove(); };
 	vue && vue.fermer();
 	vue = moi;
 	(async () => {

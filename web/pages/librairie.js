@@ -1,4 +1,4 @@
-import { h, t, borne, graine, vider, icone, accord, calme, garde, langueDite, coller } from "./outils.js";
+import { h, t, borne, graine, vider, icone, accord, calme, garde, langueDite, coller, chiffre } from "./outils.js";
 import { etat, module, progres, etoiles, agir, api, sonder, notionsDe, relire, installe as present, adresseNotion, compte, NIVEAUX } from "./donnees.js";
 import { monde } from "./monde.js";
 import { maintenir, eclat } from "./effets.js";
@@ -350,7 +350,7 @@ export function ouvrir(scene, [voulu]) {
 			h("small", null, infos(l, true)),
 			h("p", null, m.description),
 			m.permet.length ? h("ul", null, m.permet.map((x) => h("li", null, x))) : null,
-			m.manque.length ? h("p.manque", null, t("Il te manque : {0}", m.manque.join(", "))) : null,
+			m.manque.length ? h("p.manque", null, t("Il te manque : {0}", m.manque.join(", ")), m.aide?.length ? h("code", null, m.aide.join(" && ")) : null) : null,
 			avancee(l), croquis(m),
 			h("footer", null, bouton(m), present(m) ? maintenir(h("button.touche.fine.danger", { type: "button", "data-quoi": "retirer" }, h("i.niveau"), h("span", null, t("Maintiens pour retirer"))), retirer) : null)));
 		const lien = (x, j) => { const n = l.vifs[j]; return n ? h("a", { href: m.genre === "ctf" ? adresseDefi(n) : adresseNotion(n), "data-quoi": "n" + j }, x, n.etat === 2 ? icone("etoile", t("Validée")) : null) : h("span", null, x); };
@@ -532,6 +532,7 @@ export function ouvrir(scene, [voulu]) {
 	addEventListener("pointercancel", lacher, { signal });
 	let roue = 0, pousse = 0, bloque = 0;
 	vitrine.addEventListener("wheel", (e) => {
+		if (e.ctrlKey) return;
 		e.preventDefault();
 		const ms = performance.now(), d = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
 		if (ms - roue > 200) pousse = 0;
@@ -568,7 +569,8 @@ export function ouvrir(scene, [voulu]) {
 		if (etage) { if (attente) aller(trouves[0]); if (!cherche) rayon(etage); else if (trouves.length) aller(voisin(etage)); return true; }
 		if (sens && !(ecrit && champ.value)) { aller(voisin(sens)); return true; }
 		if ((k === "Home" || k === "End") && !(ecrit && champ.value)) { aller(k === "Home" ? ici.a.livres[0] : ici.a.livres.at(-1)); return true; }
-		if (ecrit && !champ.value && /^[1-6?]$/.test(k)) { passer(k); return true; }
+		const rang = /\p{L}/u.test(k) ? 0 : chiffre(e);
+		if (ecrit && !champ.value && (k === "?" || rang && rang < 7)) { passer(rang ? String(rang) : k); return true; }
 		if (ecrit) return k === "/" && !champ.value;
 		if (k === "/") { champ.focus({ preventScroll: true }); champ.select(); return true; }
 		if (k.length > 1 || !/\p{L}/u.test(k)) return false;

@@ -1,4 +1,4 @@
-import { h, t, tirer, icone, vider } from "./outils.js";
+import { h, t, tirer, icone, vider, borne, roulis } from "./outils.js";
 import { etat, installes, progres, module, notion, adresseNotion, etoiles, ecarter } from "./donnees.js";
 import { monde } from "./monde.js";
 import { dechiffrer, relief } from "./effets.js";
@@ -45,29 +45,36 @@ function brancher() {
 		toile.classList.toggle("sur-planete", !!p && !reperes.children.length);
 	});
 	toile.addEventListener("pointerleave", () => { if (actif) viser(null); });
+	let elan = 0, quand = 0;
 	toile.addEventListener("wheel", (e) => {
-		if (!actif) return;
-		if (e.deltaY < 0 && vise) plonger(vise);
-		else monde.pousser(-Math.sign(e.deltaY || e.deltaX) * .5);
+		if (!actif || e.ctrlKey) return;
+		const d = roulis(e);
+		elan = e.timeStamp - quand > 250 || d * elan < 0 ? d : elan + d;
+		quand = e.timeStamp;
+		if (d < 0 && vise) { if (elan <= -60) plonger(vise); }
+		else monde.pousser(-borne(d / 100, -1, 1) * .5);
 	}, { passive: true });
 }
 
 const tailles = new WeakMap();
-let tour = 0, bord = 0, fin = 0;
+let tour = 0, bord = 0, fin = 0, plafond = 0;
 
 function placer() {
 	const large = innerWidth > 820, bas = large ? innerHeight : innerHeight * .2, poses = [];
 	if (!(tour++ % 30)) bord = large ? Math.max(0, ...[...document.querySelectorAll("#scene .titre, #scene .suite")].map((x) => x.getBoundingClientRect().right)) + 8 : 4;
+	if (tour % 30 === 2) plafond = large ? document.getElementById("barre").offsetHeight : 0;
 	if (tour % 30 === 1) { const l = document.querySelector("#scene .zones-liste")?.getBoundingClientRect(); fin = l && l.width ? l.left - 8 : innerWidth; }
 	const points = [...reperes.children].map((r) => ({ r, p: monde.projeter(r.dataset.id), devant: 0 })).filter((x) => x.p);
 	points.forEach((x) => { x.devant = x.p.devant + (x.r.dataset.id === vise ? 9 : x.r.style.opacity > .5 ? .15 : 0) + (x.r.dataset.vu ? .3 : 0); });
 	for (const { r, p } of points.sort((a, b) => b.devant - a.devant)) {
-		const choisi = r.dataset.id === vise, demi = tailles.get(r) || r.lastChild.offsetWidth / 2 + 6;
-		tailles.set(r, demi);
-		const cache = p.x - demi < bord || p.x + demi > fin || poses.length >= ETIQUETTES || poses.some((q) => Math.abs(q.x - p.x) < q.demi + demi && Math.abs(q.y - p.y) < 62);
+		const choisi = r.dataset.id === vise, cadre = tailles.get(r) || { demi: r.lastChild.offsetWidth / 2 + 6, haut: r.lastChild.offsetHeight + 56 }, { demi, haut } = cadre;
+		tailles.set(r, cadre);
+		const couche = r.style.opacity === "0", dessous = couche ? p.y - haut < plafond : r.classList.contains("dessous"), y = p.y + (dessous ? 78 : -78);
+		const cache = p.x - demi < bord || p.x + demi > fin || !dessous && p.y - haut < plafond || poses.length >= ETIQUETTES || poses.some((q) => Math.abs(q.x - p.x) < q.demi + demi && Math.abs(q.y - y) < 62);
 		const visible = p.y > bas || cache && !choisi ? 0 : Math.min(1, Math.max(0, p.devant * 5));
-		if (!visible && r.style.opacity === "0") continue;
-		if (visible > .3) poses.push({ x: p.x, y: p.y, demi });
+		if (!visible && couche) continue;
+		if (couche) r.classList.toggle("dessous", dessous);
+		if (visible > .3) poses.push({ x: p.x, y, demi });
 		r.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px)`;
 		r.style.opacity = visible;
 		r.style.pointerEvents = visible > .3 ? "auto" : "none";

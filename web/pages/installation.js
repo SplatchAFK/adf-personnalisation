@@ -5,7 +5,7 @@ import { depeche } from "./panneaux.js";
 
 const file = { reste: [], total: 0, faits: 0, rates: [], ici: "", nom: "" };
 const oreilles = new Set();
-const dire = () => oreilles.forEach((f) => f());
+const dire = () => { oreilles.forEach((f) => f()); document.querySelectorAll("button.lot").forEach((b) => b.peindre?.()); };
 
 export const prenable = (m) => (m.etat === "pret" || m.etat === "maj") && !m.manque.length;
 export const aPrendre = (liste) => liste.filter(prenable);
@@ -60,7 +60,7 @@ export function boutonLot(liste, texte, classe = "") {
 		b.style.setProperty("--p", a.part);
 		mots.textContent = va ? `${Math.min(a.faits + 1, a.total)}/${a.total} · ${module(a.ici)?.nom || ""}` : `${texte} (${l.length}, ${mo(poids)})`;
 	};
-	const oublier = suivre(() => { if (b.isConnected) peindre(); else oublier(); });
+	b.peindre = peindre;
 	peindre();
 	return b;
 }

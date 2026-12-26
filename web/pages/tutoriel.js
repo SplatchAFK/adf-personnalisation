@@ -1,4 +1,4 @@
-import { h, t, icone, vider, borne } from "./outils.js";
+import { h, t, icone, vider, borne, touches } from "./outils.js";
 import { api, relire } from "./donnees.js";
 import { monde } from "./monde.js";
 import { eclat, scribe } from "./effets.js";
@@ -29,7 +29,7 @@ export function tutoriel(scene, suivre) {
 		[t("Un CTF, c'est quoi ?"), t("Une chasse au trésor. Dans chaque défi, un drapeau est caché dans des fichiers. Il a toujours la même forme : flag_des_fous{ suivi de 14 signes, puis }. On en cherche un ensemble.")],
 		[t("Regarde autour de toi"), t("À droite, c'est un petit terminal. Tu es dans un dossier. Écris ls, puis Entrée, pour voir ce qu'il contient.")],
 		[t("Ouvre le fichier"), t("Il y a un seul fichier. Écris cat bienvenue.txt, puis Entrée, pour lire ce qu'il contient.")],
-		[t("Donne le drapeau"), t("Le voilà. Fais-le glisser sur la porte en bas. Ou clique dessus pour le copier, puis fais Ctrl+V n'importe où.")],
+		[t("Donne le drapeau"), touches(t("Le voilà. Fais-le glisser sur la porte en bas. Ou clique dessus pour le copier, puis fais Ctrl+V n'importe où."))],
 		[t("Tu sais tout"), t("Tous les CTF marchent comme ça, en plus difficile. Si tu bloques, chaque défi a un indice, un seul, et les notions qui servent. Les fichiers sont dans ton Home des fous : tu y travailles avec un vrai terminal et tes outils.")]
 	];
 

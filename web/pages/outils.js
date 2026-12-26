@@ -166,3 +166,19 @@ export function boucle(f) {
 	boucles.add(f);
 	return () => boucles.delete(f);
 }
+
+export const MAC = /^(Mac|iP)/.test(navigator.platform);
+export const touches = (x) => MAC ? x.replace(/Ctrl\+(?=[CV])/g, "Cmd+").replace(/Alt\+/g, "Ctrl+Option+").replace(/F6/g, "Fn+F6") : x;
+export const chiffre = (e) => +(/^[1-9]$/.exec(e.key) || !e.shiftKey && /^Digit([1-9])$/.exec(e.code || "")?.slice(1) || [0])[0];
+export const roulis = (e) => (Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * (e.deltaMode === 1 ? 33 : e.deltaMode ? 400 : 1);
+export function crans(pas) {
+	let reste = 0, avant = -1e9;
+	return (e) => {
+		const d = roulis(e), neuf = e.timeStamp - avant > 180 || d * reste < 0;
+		avant = e.timeStamp;
+		reste = neuf ? d : reste + d;
+		const n = Math.trunc(reste / pas);
+		reste -= n * pas;
+		return neuf && !n ? Math.sign(d) : n;
+	};
+}

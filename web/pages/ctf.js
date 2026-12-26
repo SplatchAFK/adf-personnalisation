@@ -67,7 +67,7 @@ function serie(scene, id) {
 
 	function boutons(s) {
 		if (!s.installe) {
-			if (!prenable(s)) return h("p.bientot", null, s.manque.length ? t("Il te manque : {0}", s.manque.join(", ")) : t("Cette série n'est pas encore prête."));
+			if (!prenable(s)) return h("p.bientot", null, s.manque.length ? t("Il te manque : {0}", s.manque.join(", ")) : t("Cette série n'est pas encore prête."), s.manque.length && s.aide?.length ? h("code", null, s.aide.join(" && ")) : null);
 			return h("button.touche.or.grande", { type: "button", disabled: enTravail(), onclick: async (e) => { e.currentTarget.classList.add("travaille"); await installerLot([s]); } }, icone("plus"), t("Installer, {0}", mo(s.taille)));
 		}
 		const n = prochainDe(id);

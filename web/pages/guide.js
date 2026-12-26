@@ -1,4 +1,4 @@
-import { h, t, icone, vider, borne, attendre, calme } from "./outils.js";
+import { h, t, icone, vider, borne, attendre, calme, chiffre } from "./outils.js";
 import { etat, agir, api, module, installe, sonder, relire, NIVEAUX } from "./donnees.js";
 import { monde } from "./monde.js";
 import { grandTitre } from "./titre.js";
@@ -179,7 +179,7 @@ export async function guide(premier = false) {
 		if (sens) { e.preventDefault(); l[borne(i + sens, 0, l.length - 1)]?.focus(); }
 		else if (e.key === "Escape") { e.preventDefault(); if (!premier && !etape) fermer(); else if (!bloque) reculer(); }
 		else if (e.key === "Enter" && document.activeElement?.getAttribute("role") === "checkbox") { e.preventDefault(); carte.querySelector("[data-suite]:not(:disabled)")?.click(); }
-		else if (/^[1-9]$/.test(e.key)) { const r = carte.querySelectorAll(".guide-reponses button, .guide-option, .guide-module")[e.key - 1]; if (r) { e.preventDefault(); r.focus(); r.click(); } }
+		else if (chiffre(e)) { const r = carte.querySelectorAll(".guide-reponses button, .guide-option, .guide-module")[chiffre(e) - 1]; if (r) { e.preventDefault(); r.focus(); r.click(); } }
 		e.stopPropagation();
 	}
 

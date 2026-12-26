@@ -323,7 +323,7 @@ let couleurs = { fond: [0, 0, 0], clair: [1, 1, 1], accent: [1, .7, .3] };
 let reglages = { planete: 0, vitesse: 0, sens: 0, etoiles: 0, filantes: 0, decor: 0 };
 const cam = { lon: 0, lat: .18, loin: 9, dx: 0, dy: 0, nuit: 0, voile: 0, roulis: .3, clarte: 1 };
 const elan = { lon: 0, lat: 0 };
-const souris = { x: 9, y: 9, vx: 9, vy: 9 };
+const LOIN = 9, souris = { x: LOIN, y: LOIN, vx: LOIN, vy: LOIN, gx: 0, gy: 0 };
 let but = "", pose = "accueil", libre = true, voyage = null, derive = 0, passage = 0, demande = true, dernier = 0, filante = { x: 0, y: 0, vie: 0, dans: 3 }, comete = { x: 0, y: 0, vie: 0, dans: 9 };
 const ecoutes = new Set();
 
@@ -464,10 +464,11 @@ function mesurer() {
 	demande = true;
 }
 
+const centre = () => [cam.dx + souris.gx * .012, cam.dy + souris.gy * .012];
 const rotation = () => mult(autourX(cam.lat), autourY(-cam.lon));
 
 function etoiler(t) {
-	const cle = [cam.lon * .16, cam.lat * .3, souris.vx * .03, souris.vy * .03], loin = cielVu ? Math.max(...cle.map((v, i) => Math.abs(v - cielVu[i]))) * toile.height : 9;
+	const cle = [cam.lon * .16, cam.lat * .3, souris.vx * .03, souris.vy * .03, souris.gx * .3, souris.gy * .3], loin = cielVu ? Math.max(...cle.map((v, i) => Math.abs(v - cielVu[i]))) * toile.height : 9;
 	if (loin < .3 && (calme() || ++cielAge < 8)) return;
 	cielVu = cle;
 	cielAge = 0;
@@ -475,7 +476,7 @@ function etoiler(t) {
 	gl.useProgram(voute);
 	gl.uniform2f(astres.taille, toile.width, toile.height);
 	gl.uniform2f(astres.souris, souris.vx, souris.vy);
-	gl.uniform2f(astres.elan, souris.vx * .004, souris.vy * .004);
+	gl.uniform2f(astres.elan, souris.gx * .004, souris.gy * .004);
 	gl.uniform1f(astres.temps, t % 3600);
 	gl.uniform1f(astres.plein, couleurs.plein || 0);
 	gl.uniform1f(astres.densite, reglages.decor === 2 ? 2 : [.93, .82, .97][reglages.etoiles] || .93);
@@ -496,7 +497,7 @@ function dessiner(t) {
 	gl.useProgram(prog);
 	gl.uniform4f(lieux.comete, comete.x, comete.y, vivant ? Math.min(1, comete.vie * 2) : 0, 0);
 	u2("taille", toile.width, toile.height);
-	u2("decal", cam.dx + souris.vx * .012, cam.dy + souris.vy * .012);
+	u2("decal", ...centre());
 	u2("filante", filante.x, filante.y);
 	u1("vie", filante.vie);
 	u1("temps", t % 3600);
@@ -544,6 +545,9 @@ function avancer(dt, vrai) {
 	const suite = 1 - Math.exp(-dt * 9);
 	souris.vx += (souris.x - souris.vx) * suite;
 	souris.vy += (souris.y - souris.vy) * suite;
+	const suit = souris.x < LOIN && !calme() ? 1 : 0;
+	souris.gx += (souris.x * suit - souris.gx) * suite;
+	souris.gy += (souris.y * suit - souris.gy) * suite;
 	if (voyage) {
 		voyage.t = Math.min(1, voyage.t + vrai / voyage.duree);
 		const e = voyage.courbe(voyage.t);
@@ -647,7 +651,7 @@ export const monde = {
 			souris.y = (innerHeight - e.clientY * 2) / innerHeight;
 			demande = true;
 		}, { passive: true });
-		document.documentElement.addEventListener("pointerleave", () => { souris.x = souris.y = 0; });
+		document.documentElement.addEventListener("pointerleave", () => { souris.x = souris.y = LOIN; demande = true; });
 		requestAnimationFrame(image);
 		return true;
 	},
@@ -713,12 +717,12 @@ export const monde = {
 		const z = zones.find((a) => a.id === id);
 		if (!z) return null;
 		const v = appliquer(rotation(), z.v), p = cam.loin - v[2], c = Math.cos(cam.roulis), s = Math.sin(cam.roulis);
-		const x = v[0] * FOCALE / p, y = v[1] * FOCALE / p;
-		const px = c * x + s * y + cam.dx, py = -s * x + c * y + cam.dy;
+		const x = v[0] * FOCALE / p, y = v[1] * FOCALE / p, [dx, dy] = centre();
+		const px = c * x + s * y + dx, py = -s * x + c * y + dy;
 		return { x: innerWidth / 2 + px * innerHeight / 2, y: innerHeight / 2 - py * innerHeight / 2, devant: v[2] - 1 / cam.loin };
 	},
 	toucher(cx, cy) {
-		const x = (cx * 2 - innerWidth) / innerHeight - cam.dx, y = (innerHeight - cy * 2) / innerHeight - cam.dy, c = Math.cos(cam.roulis), s = Math.sin(cam.roulis);
+		const [dx, dy] = centre(), x = (cx * 2 - innerWidth) / innerHeight - dx, y = (innerHeight - cy * 2) / innerHeight - dy, c = Math.cos(cam.roulis), s = Math.sin(cam.roulis);
 		const l = Math.hypot(x, y, FOCALE), d = [(c * x - s * y) / l, (s * x + c * y) / l, -FOCALE / l];
 		const b = cam.loin * d[2], disc = b * b - cam.loin * cam.loin + 1;
 		if (disc <= 0) return null;

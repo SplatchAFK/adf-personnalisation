@@ -36,7 +36,7 @@ export function ouvrir(scene, [voulu]) {
 	scene.append(toile, repere, bulle, h(".trophees", null,
 		h("header", null, h("h1", null, t("Salle des trophées des fous")), somme),
 		h(".trophees-gauche", null, etages, menus), h(".trophees-droite", null, fiche, proches), attente));
-	let d = null, ile = null, regard = null, but = null, choisi = null, arreter = null, loupe = 0, libre = false, elan = 0, chutes = [], chute = null, tourne = false;
+	let d = null, ile = null, regard = null, but = null, choisi = null, arreter = null, loupe = 0, libre = false, elan = 0, chutes = [], chute = null, tourne = false, fini = false;
 
 	const parEtage = (e) => d.trophees.filter((x) => x.etage === e);
 
@@ -88,13 +88,14 @@ export function ouvrir(scene, [voulu]) {
 	const taille = (x) => x.genre === "atlas" ? 11 : 4.1;
 
 	function lancer() {
-		if (chute || !chutes.length) return;
+		if (fini || chute || !chutes.length) return;
 		const x = chutes.shift();
 		choisir(x, true);
 		chute = { x, depart: performance.now() + 900 };
 	}
 
 	function image(dt) {
+		if (!toile.isConnected) return false;
 		const maintenant = performance.now();
 		viser();
 		if (Math.abs(elan) > .01) { but.tour += elan * dt; elan *= Math.exp(-dt * 2.4); }
@@ -124,7 +125,7 @@ export function ouvrir(scene, [voulu]) {
 
 	(async () => {
 		d = await charger();
-		if (!d || !toile.isConnected) return;
+		if (!d || fini || !toile.isConnected) return;
 		try { ile = creerIle(toile); } catch (e) { console.error(e); }
 		attente.remove();
 		vider(somme, h("span", null, d.gagnes), h("span", null, accord(d.trophees.length, "trophée sur {0}", "trophées sur {0}")));
@@ -165,11 +166,11 @@ export function ouvrir(scene, [voulu]) {
 	});
 	toile.addEventListener("pointerleave", () => bulle.classList.remove("vue"));
 	scene.addEventListener("wheel", molette, { passive: false });
-	function molette(e) { if (!d || e.target !== toile) return; e.preventDefault(); loupe = borne(loupe + (e.deltaY < 0 ? 1 : -1) * (molette.pret === false ? 0 : 1), 0, 2); molette.pret = false; clearTimeout(molette.t); molette.t = setTimeout(() => { molette.pret = true; }, 160); }
+	function molette(e) { if (!d || e.ctrlKey || e.target !== toile) return; e.preventDefault(); loupe = borne(loupe + (e.deltaY < 0 ? 1 : -1) * (molette.pret === false ? 0 : 1), 0, 2); molette.pret = false; clearTimeout(molette.t); molette.t = setTimeout(() => { molette.pret = true; }, 160); }
 
 	return {
 		async maj() { if (!d) return; const avant = d.gagnes, id = choisi.id; d = await charger() || d; choisi = d.trophees.find((x) => x.id === id) || d.trophees[0]; if (ile && d.gagnes !== avant) ile.poser(d); peindreFiche(); peindreEtages(); peindreProches(); peindreMenus(); },
-		fermer() { arreter && arreter(); ile && ile.finir(); scene.removeEventListener("wheel", molette); },
+		fermer() { fini = true; arreter && arreter(); ile && ile.finir(); scene.removeEventListener("wheel", molette); },
 		touche(e) {
 			if (!d) return false;
 			if (e.key === "+" || e.key === "=") loupe = Math.min(2, loupe + 1);

@@ -149,7 +149,7 @@ export function lettre() {
 }
 
 export function aide() {
-	const l = [["1 2 3 4 5", t("changer d'écran")], ["← → ↑ ↓", t("se déplacer dans l'écran")], [t("Entrée"), t("ouvrir, valider")], [t("Échap"), t("revenir en arrière")], ["/", t("rechercher partout")], ["N", t("les notifications")], ["R", t("les réglages")], ["T", t("ouvrir ton Home, ou lancer un test")], [t("Lettres"), t("dans la librairie, chercher un livre")], ["C", t("garder le livre ouvert en favori")], ["?", t("cette aide")]];
+	const l = [["1 2 3 4 5 6", t("changer d'écran")], ["← → ↑ ↓", t("se déplacer dans l'écran")], [t("Entrée"), t("ouvrir, valider")], [t("Échap"), t("revenir en arrière")], ["/", t("rechercher partout")], ["N", t("les notifications")], ["R", t("les réglages")], ["T", t("ouvrir ton Home, ou lancer un test")], [t("Lettres"), t("dans la librairie, chercher un livre")], ["C", t("garder le livre ouvert en favori")], ["?", t("cette aide")]];
 	ouvrirPanneau("aide", t("Tout au clavier"), h("dl.raccourcis", null, l.map(([a, b]) => h("div", null, h("dt", null, a.split(" ").map((k) => h("kbd", null, k))), h("dd", null, b)))));
 }
 
