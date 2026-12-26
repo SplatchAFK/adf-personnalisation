@@ -90,7 +90,7 @@ export function concentrer(oui) {
 	liberer();
 }
 
-const LIEUX = { librairie: "#/librairie", modules: "#/librairie", parcours: "#/parcours", defis: "#/ctf", jour: "#/defis", projets: "#/testeur", stats: "#/stats", tuteur: "#/tuteur", profil: "#/profil", trophees: "#/trophees", epreuves: "#/epreuves", charte: "#/charte", terminal: "#/home" };
+const LIEUX = { librairie: "#/librairie", modules: "#/librairie", parcours: "#/parcours", defis: "#/ctf", jour: "#/defis", projets: "#/testeur", stats: "#/stats", tuteur: "#/tuteur", competences: "#/competences", profil: "#/profil", trophees: "#/trophees", epreuves: "#/epreuves", charte: "#/charte", terminal: "#/home" };
 function destination(a) {
 	if (a.aller === "nouveautes") return () => lettre();
 	if (a.aller === "reglages") return () => { fermer(); reglages("demarrage"); };

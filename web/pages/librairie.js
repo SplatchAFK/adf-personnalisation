@@ -16,7 +16,7 @@ const SECTIONS = [["module", "Modules"], ["projet", "Projets"], ["ctf", "CTF"]];
 const ADRESSES = { modules: "module", projets: "projet", ctf: "ctf" };
 const ETATS = [["installe", "Installés", "coche"], ["pret", "À installer", "plus"], ["bientot", "En préparation", "sablier"], ["coeur", "Favoris", "coeur"]];
 const TRIS = [["conseil", "Conseillés"], ["nom", "Par nom"], ["niveau", "Par niveau"], ["duree", "Par durée"], ["taille", "Par taille"]];
-const TEINTES = { "Programmation": "#6fa8ff", "Système et réseau": "#7fd18a", "Cyber": "#f0708c", "Données et IA": "#c193ff", "Ordinateur": "#f4bd5b", "Outils des fous": "#f1a06e" };
+const TEINTES = { "Programmation": "#6fa8ff", "Système et réseau": "#7fd18a", "Cyber": "#f0708c", "Données et IA": "#c193ff", "Ordinateur": "#f4bd5b", "Réflexion": "#5fd0c5", "Outils des fous": "#f1a06e" };
 const OUVERT = 262, RAYON = 1900, HAUT = 430, PLEIN = 10, VUS = 5, GRIS = "#b09eba";
 const doigt = matchMedia("(pointer: coarse)").matches;
 

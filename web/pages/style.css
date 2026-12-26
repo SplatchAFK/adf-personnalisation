@@ -1912,3 +1912,88 @@ body[data-vue="librairie"] #version { display: none; }
 	.lignes-parcours a, .but a, .invite-stats a { min-height: 30px; }
 }
 @media (max-width: 820px) { .serie-tete { grid-template-columns: minmax(0, 1fr); } .serie-tete h1 { overflow-wrap: anywhere; } .serie-tete .serie-image { max-width: 100%; min-width: 0; } }
+
+.ligne-question { display: flex; align-items: center; gap: .8em; width: 100%; min-height: 44px; margin-top: 8px; padding-top: 8px; border-top: 2px solid var(--choisi); text-align: left; pointer-events: auto; }
+.ligne-question > .case { flex: none; color: var(--accent); }
+.ligne-question .tache > span { transition: color .2s; }
+.ligne-question:hover .tache > span { color: var(--accent); }
+.ligne-question.faite .tache > span { color: var(--doux); }
+.question-bande { padding: 6px 22px 14px; }
+.question-bande .ligne-question { margin-top: 0; border-top: 0; }
+.question-corps { display: grid; align-content: start; gap: 18px; padding: 6px 26px 34px; overflow: auto; }
+.question-points { display: flex; gap: 6px; }
+.question-points i { width: 26px; height: 6px; background: var(--choisi); }
+.question-points i.faite { background: var(--accent); }
+.enonce { font: 700 1.12rem/1.45 var(--titre); text-wrap: pretty; }
+.propositions { display: grid; gap: 10px; }
+.propositions button { display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 48px; padding: 9px 14px; text-align: left; background: var(--fond); box-shadow: 0 0 0 2px var(--bord); transition: box-shadow .15s, transform .15s; }
+.propositions button:hover { box-shadow: 0 0 0 3px var(--accent); }
+.propositions button[aria-pressed="true"] { background: var(--choisi); box-shadow: 0 0 0 3px var(--accent); }
+.propositions i { font: 700 .85rem/28px var(--titre); text-align: center; color: var(--accent); background: var(--panneau); }
+.champ-nombre { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.champ-nombre input { min-height: 50px; padding: 0 14px; font: 700 1.15rem/1 var(--titre); background: var(--fond); box-shadow: 0 0 0 2px var(--bord); }
+.champ-nombre input:focus { box-shadow: 0 0 0 3px var(--accent); }
+.champ-nombre span { font: 600 .95rem/1 var(--titre); color: var(--doux); }
+.question-lu { font-size: .9rem; color: var(--doux); }
+.assurance { display: grid; gap: 8px; padding-top: 16px; border-top: 2px solid var(--choisi); animation: monte .3s var(--sortie) both; }
+.assurance h3 { font-size: 1rem; }
+.assurance p { font-size: .9rem; color: var(--doux); }
+.assurances { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 6px; }
+.assurances button { display: grid; gap: 5px; justify-items: center; min-height: 62px; padding: 10px 8px; background: var(--choisi); box-shadow: 0 0 0 2px var(--bord); }
+.assurances button:hover { box-shadow: 0 0 0 3px var(--accent); }
+.assurances b { font: 700 1.1rem/1 var(--titre); color: var(--accent); }
+.assurances small { font: 600 .82rem/1.2 var(--titre); }
+.question-verdict { display: grid; gap: 6px; padding: 14px 16px; background: var(--fond); box-shadow: inset 4px 0 0 var(--bien); }
+.question-verdict.note0 { box-shadow: inset 4px 0 0 var(--alerte); }
+.question-verdict h3 { font-size: 1.05rem; color: var(--bien); }
+.question-verdict.note0 h3 { color: var(--alerte); }
+.question-verdict .bonne { font: 700 1rem/1.4 var(--titre); }
+.pourquoi-reponse { line-height: 1.6; text-wrap: pretty; }
+.question-corps .gestes { display: flex; flex-wrap: wrap; gap: 14px; }
+
+.competences-corps { display: grid; gap: 34px; }
+.competences-corps > section { display: grid; gap: 16px; }
+.competences-corps header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+.competences-corps h2 { font-size: 1.15rem; }
+.competences-mot { max-width: 70ch; color: var(--clair); }
+.competences-mot b { margin-left: .4em; color: var(--accent); }
+.competences-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); align-items: start; gap: 16px; }
+.competences-grille:not(:has(.ouverte)) { align-items: stretch; }
+.competence { background: var(--plaque); box-shadow: 0 0 0 2px var(--bord); }
+.competence.ouverte { box-shadow: 0 0 0 3px var(--c); }
+.competence > button { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: start; gap: 16px; width: 100%; padding: 16px 18px; text-align: left; }
+.competence > button:hover b { color: var(--c); }
+.competence .croquis { width: 64px; color: var(--c); }
+.competence.neuve .croquis { opacity: .55; }
+.competence-tete { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 12px; align-items: baseline; }
+.competence-tete b { font: 700 1.05rem/1.25 var(--titre); }
+.competence-tete small { font: 600 .82rem/1.2 var(--titre); color: var(--c); }
+.competence.neuve .competence-tete small { color: var(--doux); }
+.competence-tete > :nth-child(n+3) { grid-column: 1/-1; }
+.competence .dit { font-size: .94rem; line-height: 1.45; }
+.competence .compte { font-size: .84rem; line-height: 1.4; color: var(--doux); }
+.rangs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.rangs i { height: 8px; overflow: hidden; background: var(--fond); box-shadow: 0 0 0 1px var(--bord); }
+.rangs i.plein { background: var(--c); }
+.rangs b { display: block; height: 100%; background: var(--c); opacity: .5; transform-origin: left; }
+.savoir-faire { display: grid; gap: 16px; padding: 4px 18px 20px; border-top: 2px solid var(--choisi); animation: monte .25s var(--sortie) both; }
+.savoir-faire h4 { margin: 12px 0 8px; font-size: .9rem; color: var(--c); }
+.savoir-faire ul { display: grid; gap: 9px; }
+.savoir-faire li { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 2px 10px; align-items: start; font-size: .92rem; line-height: 1.4; color: var(--doux); }
+.savoir-faire li .icone { width: 12px; height: 12px; margin-top: .3em; }
+.savoir-faire li.acquis { color: var(--clair); }
+.savoir-faire li.acquis .icone { color: var(--bien); }
+.savoir-faire li a { grid-column: 2; font: 600 .78rem/1.3 var(--titre); color: var(--doux); }
+.savoir-faire li a:hover { color: var(--accent); }
+.savoir-faire summary { margin-top: 10px; font: 600 .85rem/1.3 var(--titre); color: var(--accent); }
+.savoir-faire details ul { margin-top: 10px; }
+.savoir-faire .touche { justify-self: start; }
+.connais-toi { display: grid; gap: 12px; max-width: 640px; padding: 18px 22px 20px; }
+.connais-toi h3 { font-size: 1rem; }
+.calibre { display: grid; gap: 10px; }
+.calibre > div { display: grid; grid-template-columns: 190px minmax(0, 1fr) 60px; align-items: center; gap: 12px; font: 600 .88rem/1.2 var(--titre); }
+.calibre > div b { text-align: right; color: var(--accent); }
+@media (max-width: 640px) {
+	.calibre > div { grid-template-columns: minmax(0, 1fr) auto; }
+	.calibre > div .jauge { grid-column: 1/-1; grid-row: 2; }
+}

@@ -2,6 +2,7 @@ import { h, t, icone, vider, garde, accord } from "./outils.js";
 import { etat, installes, module, notion, notionsDe, adresseNotion, projets, installe, api } from "./donnees.js";
 import { eclat } from "./effets.js";
 import { adresseDefi, defisDe, partSerie, series } from "./series.js";
+import { ligneQuestion } from "./question.js";
 
 const jour = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].join("-"); };
 const duJour = () => etat.jours.filter((d) => d.age === 0);
@@ -77,6 +78,7 @@ export function seance(boite) {
 		vider(boite,
 			h(".seance-tete", null, h("h2", null, m.tour ? t("Et maintenant ?") : t("Ta séance du jour")), sceaux ? h("span.cachets", { role: "img", "aria-label": accord(m.tour, "{0} séance finie aujourd'hui", "{0} séances finies aujourd'hui") }, Array.from({ length: sceaux }, () => h("i.sceau.petit"))) : null, m.taches.length ? h("small", null, `${faites}/${m.taches.length}`) : null),
 			m.taches.length ? h("ul", null, m.taches.map((x, i) => { const [genre, id] = x, oui = fait(x), g = GENRES[genre]; return h("li", { class: oui ? "faite" : null, "--i": i }, h("a", { href: g.vers(id) }, h("i.case", { "aria-hidden": "true" }, oui ? icone("coche") : null), h("span.tache", null, h("span", null, g.dire(id)), oui ? null : h("small", null, g.mot(id))), oui ? h("span.pour-lecteur", null, t("fait")) : null)); })) : h("p", null, t("Tu as tout fait. Repose-toi, ou ajoute un module.")),
+			ligneQuestion(),
 			pause || m.tour && demain() ? h("p.demain", null, pause || demain()) : null,
 			finie ? h("i", { class: "sceau tombe", role: "img", "aria-label": t("Séance scellée") }, icone("etoile")) : null);
 		clearTimeout(minuterie);

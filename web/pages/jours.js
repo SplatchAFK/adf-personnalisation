@@ -8,6 +8,7 @@ import { reglages } from "./reglages.js";
 import { series, partSerie, adresseSerie } from "./series.js";
 import { chrono } from "./epreuves.js";
 import { carteSerie, suivreFleches } from "./ctf.js";
+import { ligneQuestion } from "./question.js";
 
 export const DESSINS_JOUR = { programme: "plume", bug: "insecte", drapeau: "drapeau" };
 export const adresseJour = (d) => "#/jour/" + d.id;
@@ -36,10 +37,11 @@ export function ouvrir(scene) {
 	const cartes = h(".jour-cartes"), date = h("p.jour-date"), serie = h("p.repare"), frise = h("ol.frise", { "aria-label": t("Les quatorze derniers jours") }), doses = h(".dosage", { role: "group", "aria-label": t("Régler mes défis") }), coffre = h("section.plaque.coffre", { "aria-live": "polite" });
 	const restes = h("section"), codes = h("section"), jour = new Date().toDateString();
 	const reglage = h("section.plaque.regler", null, h("h2", null, icone("roue"), t("Régler mes défis")), doses, h("button.touche.fine", { type: "button", onclick: () => reglages("defis") }, t("Tous les réglages")));
+	const bande = h("section.plaque.question-bande");
 	let trophees = [];
 	scene.append(h(".hub", null,
 		h("header", null, h("h1", null, t("Les défis du jour")), serie),
-		h("section", null, h("header", null, date, frise), reglage, cartes), coffre, restes, codes));
+		h("section", null, h("header", null, date, frise), reglage, cartes), bande, coffre, restes, codes));
 
 	function surprise() {
 		const n = graine(jour), proche = trophees.filter((x) => !x.gagne && x.total && x.fait).sort((a, b) => b.fait / b.total - a.fait / a.total)[0];
@@ -75,6 +77,7 @@ export function ouvrir(scene) {
 		vider(frise, Array.from({ length: 14 }, (_, k) => { const j = joursDe(13 - k).slice(0, 6); return h("li", { "aria-label": `${dire(13 - k)} : ${j.filter((d) => d.etat === 2).length}/${j.length}`, "data-bulle": dire(13 - k) }, Array.from({ length: Math.max(3, j.length) }, (_x, i) => h("i", { class: j[i] ? j[i].etat === 2 ? "fait" : "prevu" : null }))); }));
 		vider(doses, etat.reglages.jour ? null : [DOSAGE().map(([cle, nom, , valeurs, noms]) => { const i = etat.reglages[cle] || 0; return h("button", { type: "button", "data-dose": cle, "aria-label": `${nom} : ${noms[i]}`, onclick: () => agir("reglage", { cle, valeur: valeurs[(i + 1) % valeurs.length] }) }, h("small", null, nom), h("b", null, noms[i]), icone("hasard")); })]);
 		reglage.hidden = !!etat.reglages.jour;
+		vider(bande, ligneQuestion());
 		peindreCoffre(l);
 		if (ici) doses.querySelector(`[data-dose="${ici}"]`)?.focus({ preventScroll: true });
 		vider(cartes, l.length ? l.map(carteJour) : h(".plaque.eteint", null, h("p", null, t("Les défis du jour sont éteints.")), h("button.touche.or", { type: "button", onclick: () => agir("reglage", { cle: "jour", valeur: "oui" }) }, t("Allumer"))));
