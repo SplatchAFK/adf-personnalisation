@@ -13,7 +13,7 @@ const FONCTIONS = { F1: "P", F2: "Q", F3: "R", F4: "S" };
 const TAILLES = [11, 12, 13, 14, 15, 16, 18, 20, 23];
 const encodeur = new TextEncoder();
 const onglets = [];
-let vue = null, tour = 0, coupe = null, connus = false, limite = 8;
+let vue = null, tour = 0, coupe = null, limite = 8;
 
 const vivants = () => onglets.filter((o) => !o.fini);
 const lieuDe = (o) => (o.emu.titre || "").replace(/^[^\s:@]+@[^\s:]+: ?/, "");
@@ -27,12 +27,11 @@ function ajouter(numero, sujet, debut = 0, but = 0) {
 }
 
 async function retrouver() {
-	const r = await api("onglets");
+	const avant = [...onglets], r = await api("onglets");
 	if (!r.bien) return;
-	connus = true;
 	limite = r.limite;
 	r.onglets.forEach((x) => { if (!onglets.some((o) => o.numero === x.numero)) ajouter(x.numero, x.defi, x.debut, x.fin); });
-	for (let i = onglets.length; i--;) if (!r.onglets.some((x) => x.numero === onglets[i].numero)) onglets.splice(i, 1);
+	for (const o of avant) if (onglets.includes(o) && !r.onglets.some((x) => x.numero === o.numero)) { o.fini = true; onglets.splice(onglets.indexOf(o), 1); }
 }
 
 async function frapper(o, texte) {
@@ -230,7 +229,7 @@ export function terminal({ id = "", poser = null, neuf = false } = {}) {
 		cadrer();
 		const [large, haut] = etroit.split(","), r = await api("onglet", { large: large || 80, haut: haut || 24, ...(sujet ? { id: sujet } : {}) });
 		if (!r.bien) { dire(r.message || t("Je n'arrive pas à ouvrir de terminal.")); return null; }
-		const o = ajouter(r.numero, sujet);
+		const o = onglets.find((x) => x.numero === r.numero) || ajouter(r.numero, sujet);
 		o.cadre = large + "x" + haut;
 		choisir(o);
 		suivre();
@@ -378,7 +377,7 @@ export function terminal({ id = "", poser = null, neuf = false } = {}) {
 	vue && vue.fermer();
 	vue = moi;
 	(async () => {
-		if (!connus) await retrouver();
+		await retrouver();
 		if (vue !== moi) return;
 		if (neuf) for (const o of onglets.filter((o) => id && o.defi === id)) clore(o);
 		const deja = onglets.find((o) => !o.fini && (id ? o.defi === id : !o.defi)) || (id ? null : onglets[0]);
