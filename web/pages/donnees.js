@@ -21,7 +21,7 @@ export function prendreCle() {
 
 export const chercher = (chemin, signal) => fetch("/api/" + chemin, { headers: { "X-Cle": cle }, cache: "no-store", signal });
 
-export async function api(chemin, corps) {
+export async function api(chemin, corps, essais = corps ? 0 : 2) {
 	try {
 		const r = await fetch("/api/" + chemin, {
 			method: corps ? "POST" : "GET",
@@ -32,6 +32,10 @@ export async function api(chemin, corps) {
 		signaler(r.status === 403 ? "cle" : "");
 		return r.status === 403 ? { bien: false } : await r.json();
 	} catch {
+		if (essais > 0) {
+			await new Promise((f) => setTimeout(f, 300));
+			return api(chemin, corps, essais - 1);
+		}
 		signaler("ferme");
 		return { bien: false, coupe: true };
 	}
