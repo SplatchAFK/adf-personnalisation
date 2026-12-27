@@ -5,7 +5,7 @@ import { dechiffrer } from "./effets.js";
 import { croquis } from "./croquis.js";
 import { ouvrirQuestion, reste } from "./question.js";
 
-const DESSINS = { estimer: "estimer", observer: "lecture-froide", situer: "geopolitique", parier: "penser-probable", programmer: "compilateurs", outiller: "projet-carnet", web: "navigateur", systeme: "ordinateur", reseau: "ctf-ligne", securite: "ia-securite", enqueter: "ctf-photo", donnees: "visualisation", ia: "reseaux-neurones", maths: "logique", quotidien: "clavier", materiel: "electricite" };
+const DESSINS = { estimer: "estimer", observer: "lecture-froide", situer: "numerique-monde", parier: "penser-probable", programmer: "compilateurs", outiller: "projet-carnet", web: "navigateur", systeme: "ordinateur", reseau: "ctf-ligne", securite: "ia-securite", enqueter: "ctf-photo", donnees: "visualisation", ia: "reseaux-neurones", maths: "logique", quotidien: "clavier", materiel: "electricite" };
 const TEINTES = { estimer: "#ff9f6b", observer: "#c193ff", situer: "#7fd18a", parier: "#6fa8ff", programmer: "#6fa8ff", outiller: "#f1a06e", web: "#5fd0c5", systeme: "#7fd18a", reseau: "#8fd6f2", securite: "#f0708c", enqueter: "#f4bd5b", donnees: "#c193ff", ia: "#e59be0", maths: "#a9b6ff", quotidien: "#f4bd5b", materiel: "#ff9f6b" };
 const PREMIERS = 5;
 
