@@ -1,4 +1,4 @@
-import { h, t, vider, icone, accord } from "./outils.js";
+import { h, t, vider, icone, accord, calme } from "./outils.js";
 import { etat, module, notion, notionsDe, installe, installes, progres, constellations, etoiles, adresseNotion, projets, ecarter, NIVEAUX } from "./donnees.js";
 import { monde } from "./monde.js";
 import { dechiffrer, rouleaux } from "./effets.js";
@@ -7,7 +7,7 @@ import { series, partSerie, adresseSerie } from "./series.js";
 import { mo } from "./disque.js";
 import { adresseProjet } from "./projets.js";
 import { croquis } from "./croquis.js";
-import { but, dateDite, poserBut, retirerBut } from "./tuteur.js";
+import { but, dateDite, garderLaMain, mesButs, poserBut, retirerBut } from "./buts.js";
 import { epreuves, adresseEpreuve, nomEpreuve, croquisEpreuve } from "./epreuves.js";
 
 const VISIBLES = 5;
@@ -84,7 +84,8 @@ export function ouvrir(scene) {
 		const suivis = projets().filter((m) => installe(m)), codes = series().filter((s) => s.installe);
 		vider(corps,
 			l.length ? reprendre() : h("section.plaque.vide-parcours", null, h("h2", null, t("Ton parcours commence ici")), h("p", null, t("Tu n'as encore aucun module à étudier. Choisis-en un juste en dessous : il s'installe tout de suite, et ses notions deviennent des étoiles à allumer.")), h("ol", null, [t("Tu installes un module, par exemple le shell."), t("Tu lis une notion, avec les meilleurs liens libres."), t("Tu allumes son étoile, et la suite s'éclaire.")].map((x) => h("li", null, x)))),
-			l.length ? h("section", null, h("header", null, h("h2", null, t("Ma carte")), h("a", { href: "#/tuteur" }, etat.buts.length ? t("Régler mes buts, mes dates et mon ordre") : t("Choisir mes buts et mes dates"), icone("droite"))), h(".sentiers", null, l.slice(0, tout ? l.length : VISIBLES).map(sentier)), l.length > VISIBLES ? h("button.touche.fine", { type: "button", onclick: () => { tout = !tout; peindre(); } }, icone(tout ? "haut" : "plus"), tout ? t("Montrer moins de chemins") : accord(l.length - VISIBLES, "Voir {0} autre chemin", "Voir {0} autres chemins")) : null) : null,
+			l.length ? h("section", null, h("header", null, h("h2", null, t("Ma carte")), h("button.lien-suite", { type: "button", onclick: () => corps.querySelector(".mes-buts").scrollIntoView({ block: "center", behavior: calme() ? "auto" : "smooth" }) }, etat.buts.length ? t("Régler mes buts, mes dates et mon ordre") : t("Choisir mes buts et mes dates"), icone("bas"))), h(".sentiers", null, l.slice(0, tout ? l.length : VISIBLES).map(sentier)), l.length > VISIBLES ? h("button.touche.fine", { type: "button", onclick: () => { tout = !tout; peindre(); } }, icone(tout ? "haut" : "plus"), tout ? t("Montrer moins de chemins") : accord(l.length - VISIBLES, "Voir {0} autre chemin", "Voir {0} autres chemins")) : null) : null,
+			l.length ? mesButs() : null,
 			montagne(),
 			codes.length ? h("section", null, h("header", null, h("h2", null, t("Mes CTF")), h("a", { href: "#/ctf" }, t("Tous les CTF"), icone("droite"))), h(".vignettes", null, codes.map((s) => { const p = partSerie(s); return vignette(s, adresseSerie(s), etoiles(p), fanions(p)); }))) : null,
 			suivis.length ? h("section", null, h("header", null, h("h2", null, t("Mes projets")), h("a", { href: "#/testeur" }, t("Le Testeur"), icone("droite"))), h(".vignettes", null, suivis.map((m) => vignette(m, adresseProjet(m), m.suivi === 2 ? t("validé") : m.suivi === 1 ? t("en cours") : t("pas commencé"))))) : null,
@@ -94,7 +95,7 @@ export function ouvrir(scene) {
 	peindre();
 	corps.querySelectorAll(".camp.ici").forEach((c) => { const r = c.closest(".route"), x = c.parentElement.offsetLeft; if (x > r.clientWidth * .7) r.scrollLeft = x - r.clientWidth / 2; });
 	return {
-		maj: peindre,
+		maj: () => garderLaMain(corps, peindre),
 		touche(e) {
 			const sens = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key], l = [...corps.querySelectorAll("a, button:not([disabled])")], i = l.indexOf(document.activeElement);
 			if (!sens || !l.length) return false;

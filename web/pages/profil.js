@@ -3,7 +3,6 @@ import { etat, api, agir } from "./donnees.js";
 import { monde } from "./monde.js";
 import { dechiffrer, eclat } from "./effets.js";
 import { visage } from "./portrait.js";
-import { mesButs } from "./tuteur.js";
 
 export function ouvrir(scene) {
 	monde.poser("petit");
@@ -32,7 +31,6 @@ export function ouvrir(scene) {
 					couleurs("peau", t("Peau"), p.peaux, p.peau), couleurs("cheveux", t("Cheveux"), p.meches, p.cheveux),
 					h("p.rythme", null, t("Rien ne s'achète ici. Tout se gagne en apprenant, et tout reste sur ton ordinateur.")))),
 			garde_robe("titre", t("Mon titre"), p.titres), garde_robe("tete", t("Sur ma tête"), p.tetes), garde_robe("tenue", t("Ma tenue"), p.tenues),
-			mesButs(),
 			h("a.touche.fine", { href: "#/trophees" }, icone("trophee"), t("Voir ma montagne de trophées")));
 	}
 	async function charger() {
