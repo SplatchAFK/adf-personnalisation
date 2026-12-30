@@ -36,7 +36,7 @@ kbd { font: 700 .72rem/1 var(--titre); padding: .35em .5em .3em; background: var
 .sans-monde body { background: radial-gradient(circle at 76% 52%, #2b567d 0 22vh, #15263f 22.4vh 27vh, transparent 27.4vh), var(--fond); }
 #poudre { z-index: 60; pointer-events: none; image-rendering: pixelated; }
 #reperes { pointer-events: none; z-index: 1; overflow: hidden; }
-#scene { position: fixed; inset: 64px 0 0; z-index: 2; overflow: auto; pointer-events: none; overscroll-behavior: contain; }
+#scene { position: fixed; inset: 64px 0 0; z-index: 2; overflow: hidden auto; pointer-events: none; overscroll-behavior: contain; }
 #scene > * { pointer-events: none; }
 #scene a, #scene button, #scene input, #scene .plaque, #scene .suite, #scene pre, #scene details, #scene [tabindex], #scene .ecran, #scene .terme, #scene .terme canvas, #scene summary, #scene .carte, #scene .colonne, #scene .arbre, #scene .boite-courbe, #scene .cases-calendrier i, #scene canvas.machine { pointer-events: auto; }
 #scene:focus-visible { outline: none; }
